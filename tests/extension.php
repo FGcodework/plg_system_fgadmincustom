@@ -16,7 +16,7 @@ require __DIR__ . '/app_stub.php';
 require __DIR__ . '/guard_stub.php';
 
 foreach (['Helper/ColorHelper', 'Helper/MediaUrl', 'Helper/Schema', 'Helper/StyleContext', 'Helper/LegacyMapper', 'Helper/ContrastCheck', 'Helper/CustomCodeGuard', 'Helper/FooterSanitizer', 'Helper/SettingsSanitizer', 'Helper/ImportExport',
-    'Login/BodyModifier', 'Login/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript', 'Extension/AdminCustom'] as $f) {
+    'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript', 'Extension/AdminCustom'] as $f) {
     require __DIR__ . '/../src/' . $f . '.php';
 }
 
@@ -244,7 +244,7 @@ $formApp = static fn (): FakeApp => new FakeApp('administrator', false, ['option
 
 $app = $formApp();
 $pl  = $plugin($app, []);
-$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['brand_color' => '#8b5a2b', 'login_custom_js' => 'x()', 'login_theme_preset' => '']];
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['brand_color' => '#8b5a2b', 'login_custom_js' => 'x()', 'theme_preset' => '']];
 $pl->prepareAdminForm($form($data));
 $export = json_decode($data->params['export_json'], true);
 $eq($export['_schema'] ?? null, 'fgadmincustom/1', 'form: export carries the schema marker');
@@ -314,15 +314,15 @@ $data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' =
 $plugin($app, [])->prepareAdminForm($form($data));
 $eq(\in_array('warning', array_column($app->messages, 0), true) && str_contains(implode('|', array_column($app->messages, 1)), 'CONTRAST_LOW'), true, 'form: the colors of an import are judged as shown, too');
 $app  = $formApp();
-$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['login_theme_preset' => 'dark']];
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'dark']];
 $plugin($app, [])->prepareAdminForm($form($data));
 $eq(str_contains(implode('|', array_column($app->messages, 1)), 'CONTRAST_LOW'), false, 'form: the shipped presets read well');
 
 // a pasted import beats a theme preset chosen in the same save
 $app  = $formApp();
-$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['login_theme_preset' => 'dark', 'import_json' => json_encode(['_schema' => 'fgadmincustom/1', 'login_card_bg' => '#123456'])]];
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'dark', 'import_json' => json_encode(['_schema' => 'fgadmincustom/1', 'login_card_bg' => '#123456'])]];
 $plugin($app, [])->prepareAdminForm($form($data));
-$eq([$data->params['login_card_bg'] ?? null, $data->params['login_theme_preset'] ?? null], ['#123456', ''], 'form: import wins over the preset, and the preset is cleared');
+$eq([$data->params['login_card_bg'] ?? null, $data->params['theme_preset'] ?? null], ['#123456', ''], 'form: import wins over the preset, and the preset is cleared');
 
 // another administrator template: the form says the plugin does nothing there
 $app  = new FakeApp('administrator', false, ['option' => 'com_plugins'], 'othertemplate');
@@ -365,17 +365,32 @@ $plugin($app, [])->prepareAdminForm($form($data));
 $eq(array_column($app->messages, 1), ['PLG_SYSTEM_FGADMINCUSTOM_IMPORT_INVALID_JSON'], 'import: invalid JSON is reported');
 $eq(\is_string($data->params) && json_decode($data->params, true)['import_json'] === '', true, 'import: JSON-string shape preserved, field cleared');
 
-// theme preset applies to the login color fields
+// theme preset: one choice sets the login page and the administrator
 $app  = $formApp();
-$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['login_theme_preset' => 'corporate_blue', 'brand_color' => '#abcdef']];
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'corporate_blue', 'brand_color' => '#abcdef', 'admin_logo' => 'images/keep.png', 'login_footer_text' => 'keep', 'login_hide_sidebar' => '1']];
 $plugin($app, [])->prepareAdminForm($form($data));
-$eq([$data->params['login_bg_type'], $data->params['login_btn_bg'], $data->params['login_theme_preset'], $data->params['brand_color']], ['gradient', '#1c3d5c', '', '#abcdef'], 'preset: login colors set, trigger reset, Brand untouched');
+$eq([$data->params['login_bg_type'], $data->params['login_btn_bg'], $data->params['theme_preset']], ['gradient', '#1c3d5c', ''], 'preset: login colors set, trigger reset');
+$eq([$data->params['brand_color'], $data->params['admin_header_color'], $data->params['admin_sidebar_follow'], $data->params['admin_sidebar_color'], $data->params['card_radius']], ['#2a69b8', '#1c3d5c', 0, '#0e1e2e', 8], 'preset: the administrator gets brand, header, sidebar and card radius too');
+$eq([$data->params['admin_logo'], $data->params['login_footer_text'], $data->params['login_hide_sidebar']], ['images/keep.png', 'keep', '1'], 'preset: logos, footer and switches are not touched');
 $eq(\in_array('PLG_SYSTEM_FGADMINCUSTOM_PRESET_APPLIED', array_column($app->messages, 1), true), true, 'preset: user is told');
 
 $app  = $formApp();
-$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['login_theme_preset' => 'reset', 'login_brand_color' => '#123456']];
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'reset', 'login_brand_color' => '#123456', 'brand_color' => '#123456', 'admin_header_color' => '#222222', 'admin_sidebar_follow' => 0, 'admin_sidebar_color' => '#111111', 'admin_page_bg' => '#eeeeee', 'card_radius' => '9']];
 $plugin($app, [])->prepareAdminForm($form($data));
 $eq([$data->params['login_brand_color'], $data->params['login_bg_type']], ['', 'none'], 'preset reset clears the login overrides');
+$eq([$data->params['brand_color'], $data->params['admin_header_color'], $data->params['admin_sidebar_follow'], $data->params['admin_sidebar_color'], $data->params['admin_page_bg'], $data->params['card_radius']], ['', '', 1, '', '', ''], 'preset reset hands the administrator back to Atum (sidebar follows the header again)');
+
+// an unknown preset name changes nothing but is cleared
+$app  = $formApp();
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'nope', 'brand_color' => '#abcdef']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq([$data->params['theme_preset'], $data->params['brand_color'], \in_array('PLG_SYSTEM_FGADMINCUSTOM_PRESET_APPLIED', array_column($app->messages, 1), true)], ['', '#abcdef', false], 'preset: an unknown name changes nothing');
+
+// the old trigger name never ends up in an export
+$app  = $formApp();
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['login_theme_preset' => '', 'theme_preset' => '', 'brand_color' => '#abcdef']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq([str_contains($data->params['export_json'], 'theme_preset')], [false], 'export: neither trigger name is exported');
 
 // a form handler that fails must not break the page
 $brokenData = new class () {

@@ -19,6 +19,34 @@ use Joomla\Registry\Registry;
 
 final class CssBuilder
 {
+    /** Atum's own default hue (its template style default is hsl(214, 63%, 20%)). */
+    private const ATUM_HUE = 214;
+
+    /** Below this HSL saturation a brand color counts as gray (no usable hue). */
+    private const NEUTRAL_SATURATION = 0.12;
+
+    /**
+     * Atum tokens that are hsl(var(--hue), S, L) in the light scheme, as
+     * name => [lightness %, 'border' when the token is a 1px border shorthand].
+     * Used to give a gray brand a neutral (gray) scale instead of Atum's blue.
+     */
+    private const TINT_SCALE = [
+        'template-bg-dark' => [20], 'template-bg-dark-3' => [97], 'template-bg-dark-5' => [95],
+        'template-bg-dark-7' => [93], 'template-bg-dark-10' => [90], 'template-bg-dark-15' => [85],
+        'template-bg-dark-20' => [80], 'template-bg-dark-30' => [70], 'template-bg-dark-40' => [60],
+        'template-bg-dark-50' => [50], 'template-bg-dark-60' => [40], 'template-bg-dark-65' => [35],
+        'template-bg-dark-70' => [30], 'template-bg-dark-75' => [25], 'template-bg-dark-80' => [20],
+        'template-bg-dark-90' => [10], 'treeselect-line-color' => [93], 'state-success-border' => [93],
+        'quickicon-amount-bg' => [93], 'new-modules-bg' => [97], 'new-modules-icon-color-hvr' => [93],
+        'new-module-link-bg' => [93], 'media-manager-file-icon-color' => [60], 'media-browser-file-bg' => [97],
+        'template-quickicon-bg' => [97], 'quickicon-linkadd-bg' => [93], 'template-quickicon-color' => [40],
+        'quickicon-border' => [93, 'border'], 'new-module-border' => [93, 'border'],
+        'atum-btn-border' => [80, 'border'], 'btn-success-border' => [80, 'border'],
+        'atum-btn-success-border' => [80, 'border'], 'atum-btn-danger-border' => [80, 'border'],
+        'atum-btn-info-border' => [80, 'border'], 'atum-btn-primary-border' => [80, 'border'],
+        'atum-btn-action-border' => [80, 'border'],
+    ];
+
     private Registry $params;
 
     public function __construct(Registry $params)
@@ -72,7 +100,20 @@ final class CssBuilder
 
         $rgb = implode(', ', ColorHelper::toRgb($brand));
 
+        // Atum derives its whole bluish tint scale (borders, quick icons, info
+        // boxes, user-menu items ...) from one hue value, so the brand hue
+        // recolors all of it at once, like Atum's own "hue" setting. A gray
+        // brand has no hue: Atum's default stays and the light scheme gets a
+        // neutral scale instead (buildHarmonyCss).
+        [$brandHue, $brandSat] = ColorHelper::hsl($brand);
+        $hue                   = $brandSat < self::NEUTRAL_SATURATION ? self::ATUM_HUE : $brandHue;
+
+        // The user menu has white text on a dark background; a light header
+        // color would make it unreadable, so it uses a darkened tone instead.
+        $menuBase = ColorHelper::contrast($header, '#ffffff') >= 4.5 ? $header : ColorHelper::shade($header, -0.55);
+
         $vars = [
+            'hue'                               => (string) $hue,
             'header-bg'                         => $header,
             'header-logo-bg'                    => ColorHelper::shade($header, -0.2),
             'header-item-content-bg'            => $pill,
@@ -94,7 +135,8 @@ final class CssBuilder
             'form-check-input-checked-bg-color' => $brand,
             'progress-bar-bg'                   => $brand,
             // Further Atum tokens (names taken from a tested Atum theme set).
-            'dropdown-header-bg'                => $header,
+            'dropdown-header-bg'                => $menuBase,
+            'dropdown-item-bg'                  => ColorHelper::shade($menuBase, 0.14),
             'header-item-content-jversion-bg'   => $header,
             'header-item-content-jversion-color' => $hText,
             'atum-dropdown-link-hover-bg'       => $brand,
@@ -175,7 +217,11 @@ final class CssBuilder
             . '; --btn-active-color: ' . $text . '; --btn-active-bg: ' . $hover . '; --btn-active-border-color: ' . $hover
             . '; --btn-disabled-color: ' . $text . '; --btn-disabled-bg: ' . $brand . '; --btn-disabled-border-color: ' . $brand . '; }';
 
-        foreach (['secondary' => '', 'success' => '#fff', 'danger' => '#fff', 'warning' => '', 'info' => ''] as $name => $fallback) {
+        // Only the variants whose --btn-<name>-* tokens Atum really defines.
+        // Not success, danger and warning: Atum colors those in its own rules
+        // (and has no tokens for them), so mapping onto the tokens would leave
+        // them without a background or force other shades than Atum's.
+        foreach (['secondary' => '', 'info' => ''] as $name => $fallback) {
             $c    = 'var(--btn-' . $name . '-color' . ($fallback !== '' ? ',' . $fallback : '') . ')';
             $ch   = 'var(--btn-' . $name . '-color-hvr' . ($fallback !== '' ? ',' . $fallback : '') . ')';
             $bg   = 'var(--btn-' . $name . '-bg)';
@@ -193,13 +239,6 @@ final class CssBuilder
         $css[] = $b . '.btn-primary:is(:hover, :focus-visible, :active, .active) { background-color: ' . $hover
             . ' !important; border-color: ' . $hover . ' !important; color: ' . $text . ' !important; }';
 
-        foreach (['success' => ['#198754', '#157347'], 'danger' => ['#dc3545', '#bb2d3b']] as $name => [$bg, $bgh]) {
-            $css[] = $b . '.btn-' . $name . ' { background-color: var(--btn-' . $name . '-bg, ' . $bg . ') !important;'
-                . ' border-color: var(--btn-' . $name . '-bg, ' . $bg . ') !important; color: #fff !important; }';
-            $css[] = $b . '.btn-' . $name . ':is(:hover, :focus-visible, :active, .active) { background-color: var(--btn-'
-                . $name . '-bg-hvr, ' . $bgh . ') !important; border-color: var(--btn-' . $name . '-bg-hvr, ' . $bgh . ') !important; }';
-        }
-
         $css[] = $b . '.btn-secondary { background-color: var(--btn-secondary-bg) !important;'
             . ' border-color: var(--btn-secondary-bg) !important; color: var(--btn-secondary-color) !important; }';
         $css[] = $b . '.btn-secondary:is(:hover, :focus-visible, :active, .active) { background-color: var(--btn-secondary-bg-hvr,'
@@ -214,8 +253,8 @@ final class CssBuilder
 
     /**
      * Light scheme only: derives the surrounding palette from the brand and
-     * header colors - page background, text and heading colors, card headers,
-     * toolbar, quick icons and the neutral (secondary) buttons.
+     * header colors - page background, heading colors and the neutral
+     * (secondary) buttons; everything else comes from Atum's own relations.
      *
      * @return string[]
      */
@@ -231,29 +270,32 @@ final class CssBuilder
         $sec  = ColorHelper::shade($brand, 0.88);
         $secH = ColorHelper::shade($brand, 0.78);
 
+        // Only what Atum does not already derive from --hue. Cards, card headers,
+        // the toolbar, quick-icon tiles and body text keep Atum's own relations
+        // (white card on a tinted page, tiles a shade darker than the card, a
+        // still darker "+" part, neutral body text): these layers stay apart.
         $vars = [
-            'body-color'                 => $ink,
             'headings-color'             => $head,
-            'card-header-bg'             => $page,
-            'card-header-color'          => $ink,
-            'atum-subhead-bg'            => $page,
-            'template-quickicon-bg'      => $page,
-            'card-bg'                    => '#ffffff',
-            'card-body-bg'               => '#ffffff',
-            'quickicon-bg'               => '#ffffff',
-            'quickicon-linkadd-bg'       => $page,
-            'template-quickicon-color'   => $head,
-            'quickicon-color'            => $head,
-            'quickicon-linkadd-color'    => $head,
             'options-form-legend-color'  => $head,
             'nav-header-color'           => $head,
-            'options-form-color'         => $ink,
             'btn-secondary-bg'           => $sec,
             'btn-secondary-border'       => $sec,
             'btn-secondary-color'        => $ink,
             'btn-secondary-bg-hvr'       => $secH,
             'btn-secondary-color-hvr'    => $ink,
+            // Form labels and light field surfaces (Atum: fixed navy / pale blue).
+            'template-special-color'     => $head,
+            'login-label-color'          => $head,
+            'template-bg-light'          => ColorHelper::shade($brand, 0.95),
         ];
+
+        // A gray brand: neutral tint scale (otherwise Atum's blue would stay).
+        if (ColorHelper::hsl($brand)[1] < self::NEUTRAL_SATURATION) {
+            foreach (self::TINT_SCALE as $name => $def) {
+                $value  = 'hsl(0, 0%, ' . $def[0] . '%)';
+                $vars[$name] = ($def[1] ?? '') === 'border' ? '1px solid ' . $value : $value;
+            }
+        }
 
         $declarations = [];
 
@@ -268,10 +310,7 @@ final class CssBuilder
             $css[] = $light . ' body.admin { background-color: ' . $page . '; }';
         }
 
-        $css[] = $light . ' body.admin { color: var(--body-color); }';
         $css[] = $light . ' :is(h1, h2, h3, h4, h5, h6):not(#header *) { color: var(--headings-color); }';
-        $css[] = $light . ' .card { background-color: var(--card-bg); }';
-        $css[] = $light . ' .card-header { background-color: var(--card-header-bg); color: var(--card-header-color); }';
 
         return $css;
     }
@@ -318,7 +357,6 @@ final class CssBuilder
             $b . '.quick-icons .quickicon > a { min-block-size: 6rem; padding-block: 0.5rem; }',
             // Tables, card headers, choices.js dropdowns.
             $b . '.table-hover { --table-hover-bg: ' . $t . '; }',
-            $b . '.table > thead > tr > th { border-bottom-color: ' . $brand . '; }',
             $b . '.choices .choices__list--dropdown .choices__item--selectable.is-highlighted { background-color: '
                 . ColorHelper::toRgba($brand, 14) . '; }',
         ];

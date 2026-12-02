@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.0.9
+ * @version     1.0.12
  * @license     GNU General Public License version 2 or later
  *
  * Visual customization of the Joomla administrator (Atum template, Joomla 5/6)
@@ -31,9 +31,9 @@ use FG\Plugin\System\AdminCustom\Helper\MediaUrl;
 use FG\Plugin\System\AdminCustom\Helper\Schema;
 use FG\Plugin\System\AdminCustom\Helper\SettingsSanitizer;
 use FG\Plugin\System\AdminCustom\Helper\StyleContext;
+use FG\Plugin\System\AdminCustom\Helper\ThemePresets;
 use FG\Plugin\System\AdminCustom\Login\BodyModifier;
 use FG\Plugin\System\AdminCustom\Login\CssBuilder as LoginCssBuilder;
-use FG\Plugin\System\AdminCustom\Login\ThemePresets;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Factory;
@@ -52,7 +52,7 @@ use Joomla\Event\SubscriberInterface;
 final class AdminCustom extends CMSPlugin implements SubscriberInterface
 {
     /** Shown in the generated CSS comment. */
-    public const VERSION = '1.0.9';
+    public const VERSION = '1.0.12';
 
     /** Value of the "schema" marker in the settings export. */
     public const EXPORT_SCHEMA = 'fgadmincustom/1';
@@ -500,7 +500,7 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
         // Export: always reflect the currently stored settings.
         // ------------------------------------------------------------------
         $exportable = $params;
-        unset($exportable['export_json'], $exportable['import_json'], $exportable['login_theme_preset']);
+        unset($exportable['export_json'], $exportable['import_json'], $exportable['theme_preset'], $exportable['login_theme_preset']);
         ksort($exportable);
 
         $updates = [
@@ -511,22 +511,22 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
         ];
 
         // ------------------------------------------------------------------
-        // Theme preset of the login page: a curated color combination.
+        // Theme preset: a curated color combination for the login page and the administrator.
         // ------------------------------------------------------------------
-        $preset = trim((string) ($params['login_theme_preset'] ?? ''));
+        $preset = trim((string) ($params['theme_preset'] ?? ''));
 
         if ($preset !== '') {
-            $presets = ThemePresets::all();
+            $values = ThemePresets::params($preset);
 
-            if (isset($presets[$preset])) {
-                foreach ($presets[$preset] as $key => $value) {
-                    $updates['login_' . $key] = $value;
+            if ($values !== null) {
+                foreach ($values as $key => $value) {
+                    $updates[$key] = $value;
                 }
 
                 $app->enqueueMessage(Text::_('PLG_SYSTEM_FGADMINCUSTOM_PRESET_APPLIED'), 'message');
             }
 
-            $updates['login_theme_preset'] = '';
+            $updates['theme_preset'] = '';
         }
 
         // ------------------------------------------------------------------

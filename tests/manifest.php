@@ -93,7 +93,7 @@ foreach (['en-GB', 'sk-SK'] as $tag) {
 }
 
 // Manifest fields <-> importable settings.
-$actions = ['support_note', 'export_json', 'import_json', 'login_theme_preset', 'login_custom_js', 'login_custom_css'];
+$actions = ['support_note', 'export_json', 'import_json', 'theme_preset', 'login_custom_js', 'login_custom_css'];
 
 foreach (Schema::fields() as $key => $spec) {
     $ok(isset($names[$key]), "schema key $key has a manifest field");
@@ -127,7 +127,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.0.9', 'version 1.0.9');
+$ok((string) $xml->version === '1.0.12', 'version 1.0.12');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the

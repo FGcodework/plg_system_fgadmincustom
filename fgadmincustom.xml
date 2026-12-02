@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026. GNU GPL v2 or later.</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.0.9</version>
+    <version>1.0.12</version>
     <description>PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION</description>
     <namespace path="src">FG\Plugin\System\AdminCustom</namespace>
     <scriptfile>script.php</scriptfile>
@@ -30,6 +30,17 @@
         <fields name="params">
             <fieldset name="basic">
                 <field name="support_note" type="note" description="PLG_SYSTEM_FGADMINCUSTOM_FIELD_SUPPORT_DESC" />
+            </fieldset>
+            <fieldset name="preset" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_PRESET">
+                <field name="theme_preset" type="list" label="PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_DESC" default="">
+                    <option value="">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_NONE</option>
+                    <option value="reset">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_RESET</option>
+                    <option value="dark">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_DARK</option>
+                    <option value="corporate_blue">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_CORPORATE_BLUE</option>
+                    <option value="green">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_GREEN</option>
+                    <option value="orange">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_ORANGE</option>
+                    <option value="minimal">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_MINIMAL</option>
+                </field>
             </fieldset>
             <fieldset name="brand" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_BRAND">
                 <field name="brand_color" type="color" label="PLG_SYSTEM_FGADMINCUSTOM_BRAND_COLOR_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_BRAND_COLOR_DESC" />
@@ -99,17 +110,6 @@
                 <field name="login_hide_chrome" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_HIDE_CHROME_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_HIDE_CHROME_DESC" default="0">
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
-                </field>
-            </fieldset>
-            <fieldset name="login_preset" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_FIELDSET_PRESET">
-                <field name="login_theme_preset" type="list" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_DESC" default="">
-                    <option value="">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_NONE</option>
-                    <option value="reset">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_RESET</option>
-                    <option value="dark">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_DARK</option>
-                    <option value="corporate_blue">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_CORPORATE_BLUE</option>
-                    <option value="green">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_GREEN</option>
-                    <option value="orange">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_ORANGE</option>
-                    <option value="minimal">PLG_SYSTEM_FGADMINCUSTOM_LOGIN_THEME_PRESET_MINIMAL</option>
                 </field>
             </fieldset>
             <fieldset name="login_background" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_FIELDSET_BACKGROUND">

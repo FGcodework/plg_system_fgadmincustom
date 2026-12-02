@@ -116,6 +116,39 @@ final class ColorHelper
     }
 
     /**
+     * Hue (degrees 0-359), saturation and lightness (both 0-1) of a hex color.
+     *
+     * @return array{0: int, 1: float, 2: float}
+     */
+    public static function hsl(string $hex): array
+    {
+        [$r, $g, $b] = array_map(static fn (int $c): float => $c / 255, self::toRgb($hex));
+
+        $max   = max($r, $g, $b);
+        $min   = min($r, $g, $b);
+        $delta = $max - $min;
+        $l     = ($max + $min) / 2;
+
+        if ($delta < 1e-9) {
+            return [0, 0.0, $l];
+        }
+
+        $s = $delta / (1 - abs(2 * $l - 1));
+
+        if ($max === $r) {
+            $h = fmod(($g - $b) / $delta, 6);
+        } elseif ($max === $g) {
+            $h = ($b - $r) / $delta + 2;
+        } else {
+            $h = ($r - $g) / $delta + 4;
+        }
+
+        $h = (int) round($h * 60);
+
+        return [(($h % 360) + 360) % 360, $s, $l];
+    }
+
+    /**
      * @return array{0: int, 1: int, 2: int}
      */
     public static function toRgb(string $hex): array

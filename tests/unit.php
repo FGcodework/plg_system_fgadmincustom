@@ -11,7 +11,7 @@ define('_JEXEC', 1);
 require __DIR__ . '/registry_stub.php';
 
 foreach (['Helper/ColorHelper', 'Helper/MediaUrl', 'Helper/Schema', 'Helper/StyleContext', 'Helper/LegacyMapper', 'Helper/ContrastCheck', 'Helper/CustomCodeGuard', 'Helper/FooterSanitizer', 'Helper/SettingsSanitizer',
-    'Helper/ImportExport', 'Login/BodyModifier', 'Login/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript'] as $f) {
+    'Helper/ImportExport', 'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript'] as $f) {
     require __DIR__ . '/../src/' . $f . '.php';
 }
 
@@ -29,7 +29,7 @@ use FG\Plugin\System\AdminCustom\Helper\SettingsSanitizer as S;
 use FG\Plugin\System\AdminCustom\Helper\StyleContext as SC;
 use FG\Plugin\System\AdminCustom\Login\BodyModifier as BM;
 use FG\Plugin\System\AdminCustom\Login\CssBuilder as LoginCss;
-use FG\Plugin\System\AdminCustom\Login\ThemePresets as P;
+use FG\Plugin\System\AdminCustom\Helper\ThemePresets as P;
 use Joomla\Registry\Registry;
 
 $fail = 0;
@@ -103,7 +103,7 @@ $r = S::sanitize([
     'admin_sidebar_follow' => '1', 'login_hide_forgot' => '2', 'login_bg_type' => 'gradient', 'login_logo_fit' => 'stretch',
     'admin_logo' => 'images/a.png#joomlaImage://x', 'admin_logo_small' => '"><script>', 'login_bg_image' => 'javascript:alert(1)',
     'login_footer_text' => '<p>Made by <a href="https://x.sk">FG</a></p>', 'login_custom_css' => '.login { outline: 1px solid red }',
-    'login_custom_js' => 'alert(1)', 'login_theme_preset' => 'dark', 'unknown' => 'x', 'export_json' => '{}', '_schema' => 'fgadmincustom/1',
+    'login_custom_js' => 'alert(1)', 'theme_preset' => 'dark', 'unknown' => 'x', 'export_json' => '{}', '_schema' => 'fgadmincustom/1',
     'login_enabled' => '0', 'login_use_brand' => '1', 'admin_enabled' => '1',
 ]);
 $eq($r['values']['brand_color'], '#8b5a2b', 'san color');
@@ -119,7 +119,7 @@ $eq($r['values']['login_bg_type'], 'gradient', 'san list');
 $eq($r['values']['admin_logo'], 'images/a.png#joomlaImage://x', 'san media');
 $eq($r['values']['login_enabled'], 0, 'san scope flag');
 $eq(array_key_exists('login_custom_js', $r['values']) || array_key_exists('login_custom_css', $r['values']), false, 'san custom JS and CSS never importable');
-$eq(array_key_exists('login_theme_preset', $r['values']) || array_key_exists('unknown', $r['values']) || array_key_exists('export_json', $r['values']) || array_key_exists('_schema', $r['values']), false, 'san ignores non-importable');
+$eq(array_key_exists('theme_preset', $r['values']) || array_key_exists('unknown', $r['values']) || array_key_exists('export_json', $r['values']) || array_key_exists('_schema', $r['values']), false, 'san ignores non-importable');
 $eq($r['rejected'], ['admin_header_color', 'card_radius', 'card_shadow', 'login_hide_forgot', 'login_logo_fit', 'admin_logo_small', 'login_bg_image'], 'san rejected');
 $eq(S::sanitize(['btn_shadow' => ''])['rejected'], ['btn_shadow'], 'san brand shadow cannot be empty');
 $eq(S::sanitize(['login_footer_text' => '<script>alert(1)</script>'])['rejected'], ['login_footer_text'], 'san footer script');
@@ -192,16 +192,38 @@ $eq($r['values']['login_footer_text'] ?? null, '<a href="https://x.sk" target="_
 $r = S::sanitize(['login_footer_text' => '<a href="java&#x73;cript:alert(1)">Test</a>', 'brand_color' => '#112233']);
 $eq([$r['rejected'], $r['values']], [['login_footer_text'], ['brand_color' => '#112233']], 'settings: entity-encoded javascript: link is skipped, the rest still imported');
 
-// Every theme preset (written by the plugin itself) passes the sanitizer once prefixed.
+// Every theme preset (written by the plugin itself) passes the sanitizer, login and administrator part alike.
 foreach (P::all() as $name => $preset) {
-    $prefixed = [];
+    $params = P::params($name);
+    $eq($params !== null, true, "preset $name exists as a whole");
+    $eq(S::sanitize($params)['rejected'], [], "preset $name valid");
+    $eq(array_diff(array_keys($params), array_keys(\FG\Plugin\System\AdminCustom\Helper\Schema::fields())), [], "preset $name sets known settings only");
+}
 
-    foreach ($preset as $key => $value) {
-        $prefixed['login_' . $key] = $value;
+$eq(P::params('nope'), null, 'preset: an unknown name is no preset');
+$eq(array_keys(P::all()), array_keys(P::admin()), 'preset: every login preset has an administrator part and the other way round');
+
+// The administrator part of a preset reads well: white text on the header and the sidebar (Atum's), readable button text.
+foreach (P::admin() as $name => $a) {
+    if ($name === 'reset') {
+        $eq(array_filter($a, static fn ($v): bool => $v !== '' && $v !== 1), [], 'preset reset: no administrator color left');
+        continue;
     }
 
-    $eq(S::sanitize($prefixed)['rejected'], [], "preset $name valid");
+    foreach (['admin_header_color', 'admin_sidebar_color'] as $k) {
+        $eq(C::contrast($a[$k], '#ffffff') >= 4.5, true, "preset $name: white text is readable on $k");
+    }
+
+    $eq(C::contrast($a['brand_color'], C::contrastText($a['brand_color'])) >= 4.5, true, "preset $name: button text is readable on the brand color");
+    $eq($a['admin_sidebar_follow'], 0, "preset $name: the sidebar has its own color");
+
+    $css = (new AdminCss(SC::admin(new \Joomla\Registry\Registry(['brand_color' => $a['brand_color'], 'card_radius' => $a['card_radius'],
+        'admin_header_color' => $a['admin_header_color'], 'admin_sidebar_follow' => $a['admin_sidebar_follow'], 'admin_sidebar_color' => $a['admin_sidebar_color'], 'admin_page_bg' => $a['admin_page_bg']]))))->build();
+    $eq([str_contains($css, $a['brand_color']), str_contains($css, $a['admin_header_color']), str_contains($css, $a['admin_sidebar_color'])], [true, true, true], "preset $name: the administrator CSS carries brand, header and sidebar");
 }
+
+$resetCss = (new AdminCss(SC::admin(new \Joomla\Registry\Registry(['admin_sidebar_follow' => 1]))))->build();
+$eq($resetCss, '', 'preset reset: no administrator CSS at all');
 
 // ---------------------------------------------------------------- StyleContext
 $p = new Registry([
@@ -385,6 +407,39 @@ $eq(str_contains($css, '--header-bg: #8b5a2b'), true, 'admin css brand header');
 $eq(str_contains((new AdminCss(SC::admin(new Registry(['login_brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), false, 'admin css ignores login overrides');
 $eq(str_contains((new AdminCss(SC::admin(new Registry(['ctrl_radius' => '99']))))->build(), 'border-radius: 40px'), true, 'admin css radius clamped');
 $eq(str_contains((new AdminCss(SC::admin(new Registry(['admin_logo_height' => '500']))))->build(), 'height: 120px'), true, 'admin css logo height clamped');
+// Atum's whole bluish scale hangs on --hue: the brand hue recolors it, a gray brand gets a neutral scale
+$var = static fn (string $css, string $name): ?string => preg_match('/--' . preg_quote($name, '/') . ': ([^;]+);/', $css, $m) === 1 ? $m[1] : null;
+$eq([C::hsl('#ff0000'), C::hsl('#00ff00'), C::hsl('#0000ff')], [[0, 1.0, 0.5], [120, 1.0, 0.5], [240, 1.0, 0.5]], 'hsl: primaries');
+$eq([C::hsl('#808080')[0], C::hsl('#808080')[1]], [0, 0.0], 'hsl: a gray has no hue and no saturation');
+$eq([C::hsl('#2d6a4f')[0], C::hsl('#c2410c')[0], C::hsl('#ff0080')[0]], [153, 17, 330], 'hsl: hue of real brand colors (and a hue past 300)');
+$green = (new AdminCss(SC::admin(new Registry(['brand_color' => '#2d6a4f']))))->build();
+$eq($var($green, 'hue'), '153', 'admin css: --hue follows the brand color');
+$eq(str_contains($green, 'hsl(0, 0%'), false, 'admin css: a colored brand does not get the gray scale');
+$gray = (new AdminCss(SC::admin(new Registry(['brand_color' => '#333333']))))->build();
+$eq($var($gray, 'hue'), '214', 'admin css: a gray brand keeps Atum\'s hue (dark scheme untouched)');
+$eq([$var($gray, 'template-bg-dark-70'), $var($gray, 'quickicon-border')], ['hsl(0, 0%, 30%)', '1px solid hsl(0, 0%, 93%)'], 'admin css: a gray brand gets a neutral tint scale, borders keep their shorthand');
+$eq($var($green, 'login-label-color'), $var($green, 'template-special-color'), 'admin css: form labels and the special color agree');
+$eq($var($green, 'login-label-color'), '#2d6a4f', 'admin css: form labels take the heading color (the header color, when readable), not Atum\'s navy');
+$eq(str_contains((new AdminCss(SC::admin(new Registry(['brand_color' => '#2d6a4f', 'admin_header_color' => '#112233']))))->build(), '--dropdown-item-bg: '), true, 'admin css: the user menu items are derived from the header');
+foreach (['dark', 'corporate_blue', 'green', 'orange', 'minimal'] as $preset) {
+    $pc = (new AdminCss(SC::admin(new Registry(P::admin()[$preset]))))->build();
+    foreach (['dropdown-header-bg', 'dropdown-item-bg'] as $name) {
+        $eq($var($pc, $name) !== null && C::contrast((string) $var($pc, $name), '#ffffff') >= 4.5, true, 'admin css: ' . $preset . ' - white user-menu text is readable on ' . $name);
+    }
+    $eq([$var($pc, 'template-bg-dark-70'), $var($pc, 'hue') !== (string) 214 || $preset === 'minimal'], $preset === 'minimal' ? ['hsl(0, 0%, 30%)', true] : [null, true], 'admin css: ' . $preset . ' - only the gray preset gets the neutral scale, the others get their own hue');
+}
+$lightHeader = (new AdminCss(SC::admin(new Registry(['brand_color' => '#f4c430', 'admin_header_color' => '#f4c430']))))->build();
+$eq([C::contrast((string) $var($lightHeader, 'dropdown-header-bg'), '#ffffff') >= 4.5, C::contrast((string) $var($lightHeader, 'dropdown-item-bg'), '#ffffff') >= 4.5], [true, true], 'admin css: a light header does not give white-on-light user-menu text');
+// The layers of the dashboard stay apart: cards, card headers, toolbar and quick-icon tiles keep Atum's own relations
+foreach (['card-header-bg', 'card-header-color', 'card-bg', 'card-body-bg', 'atum-subhead-bg', 'template-quickicon-bg', 'quickicon-bg', 'quickicon-linkadd-bg',
+    'template-quickicon-color', 'quickicon-color', 'quickicon-linkadd-color', 'body-color', 'options-form-color'] as $name) {
+    $eq(str_contains($green, '--' . $name . ':'), false, 'admin css: --' . $name . ' is left to Atum (the layers stay apart, text stays neutral)');
+}
+$eq(str_contains($green, '.card-header') || str_contains($green, '.card {') || str_contains($green, 'thead'), false, 'admin css: no rules that flatten cards, headers or table headers onto the page color');
+$eq([$var($gray, 'template-quickicon-bg'), $var($gray, 'quickicon-linkadd-bg')], ['hsl(0, 0%, 97%)', 'hsl(0, 0%, 93%)'], 'admin css: a gray brand keeps tile and "+" part apart as well');
+foreach (['btn-success', 'btn-danger', 'btn-warning'] as $variant) {
+    $eq(preg_match('/\.' . $variant . '\s*(\{|:)/', $green), 0, 'admin css: ' . $variant . ' is Atum\'s own (a mapping onto undefined tokens leaves it without a background)');
+}
 $js = MenuScript::build();
 $eq(str_contains($js, 'fgapcMenuOpenFirst') && !str_contains($js, '<script'), true, 'menu script shape (guard shared with FG Admin Page Customizer)');
 

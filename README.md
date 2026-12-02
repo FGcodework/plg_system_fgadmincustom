@@ -28,7 +28,7 @@ independent of, FG Admin Login Customizer and FG Admin Page Customizer.
 - **Brand** (shared): brand color, corner radius of fields/buttons and of cards, shadow presets. The login page inherits them; each value can be overridden there, or the inheritance switched off
 - **Login page**: logo (with optional dark-mode logo, size and fit), background (none / color / gradient / image with overlay), card background/text/radius/shadow, button and link colors, header bar, optional footer text (a safe subset of HTML), hiding the sidebar, template branding, language switcher and the "Forgot your login details?" link
 - **Automatic contrast**: leave a text color empty and it is computed from the background (WCAG relative luminance)
-- **Six built-in login color presets** (Default / Dark / Corporate Blue / Green / Orange / Minimal)
+- **Six built-in color presets for the login page and the administrator together** (Default / Dark / Corporate Blue / Green / Orange / Minimal): one choice sets the login colors and the administrator's brand color, header, sidebar and card radius; the lighter and darker shades (hover colors, page background, secondary buttons) are worked out from the brand color
 - **Logged-in administrator**: header color, sidebar color (or "follow the header"), page background, expanded and collapsed header logo, optional "open the first menu entry" behavior
 - **Separate switches** for the login page and the logged-in administrator
 - **Recovery switch** `?fgac=off` (see below) and isolated error handling: a failure in one part is logged and never breaks the other or the login form
@@ -71,7 +71,7 @@ one. If you do, nothing breaks (both add their styles, which look the same after
 | **Administrator** | Switch, header color, sidebar color / follow header, page background, logo (expanded, collapsed) and its height. |
 | **Behavior** | "Open the first menu entry" behavior of the logged-in administrator. |
 | **Login: Logo & Layout** | Switch for the login page, logo (+ dark mode), width/height/fit, template logo/sidebar/chrome visibility, footer text, "Forgot your login details?" link. |
-| **Login: Theme Preset** | One of six color presets in one go (colors/background only). Pick → Save → review → Save again. |
+| **Theme Preset (login + administrator)** | One of six color presets in one go: the colors of the login page, and the administrator's brand color, header, sidebar and card radius (colors and radius only; logos, footer, switches and custom code are left alone). Colors you set by hand in those fields are replaced, so export first if you want to keep them. "Default" hands everything back to Atum. Pick → Save → review → Save again. |
 | **Login: Background** | Type, colors, gradient angle, image overlay. |
 | **Login: Card & colors** | "Use Brand settings", the login page's own overrides of the Brand values, card and button colors, link color. |
 | **Login: Header bar** | Header colors, language switcher, frontend-link button. |
