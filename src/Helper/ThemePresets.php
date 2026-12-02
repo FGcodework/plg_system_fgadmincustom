@@ -65,6 +65,42 @@ final class ThemePresets
                 'btn_bg' => '#333333', 'btn_hover' => '#000000', 'btn_text' => '#ffffff',
                 'link_color' => '#555555', 'header_bg' => '#ffffff', 'header_text' => '#333333',
             ]),
+            'lagoon' => array_merge($empty, [
+                'bg_type' => 'gradient', 'grad_start' => '#115e59', 'grad_end' => '#042f2e', 'grad_angle' => 135,
+                'card_bg' => '#ffffff', 'card_text' => '#134e4a', 'card_radius' => 10,
+                'btn_bg' => '#0f766e', 'btn_hover' => '#115e59', 'btn_text' => '#ffffff',
+                'link_color' => '#0f766e', 'header_bg' => '#115e59', 'header_text' => '#ffffff',
+            ]),
+            'midnight' => array_merge($empty, [
+                'bg_type' => 'gradient', 'grad_start' => '#0b1026', 'grad_end' => '#060914', 'grad_angle' => 135,
+                'card_bg' => '#151a33', 'card_text' => '#e2e8f0', 'card_radius' => 12,
+                'btn_bg' => '#4f46e5', 'btn_hover' => '#3730a3', 'btn_text' => '#ffffff',
+                'link_color' => '#a5b4fc', 'header_bg' => '#060914', 'header_text' => '#e2e8f0',
+            ]),
+            'raspberry' => array_merge($empty, [
+                'bg_type' => 'gradient', 'grad_start' => '#881337', 'grad_end' => '#4c0519', 'grad_angle' => 135,
+                'card_bg' => '#ffffff', 'card_text' => '#4c0519', 'card_radius' => 10,
+                'btn_bg' => '#be123c', 'btn_hover' => '#9f1239', 'btn_text' => '#ffffff',
+                'link_color' => '#be123c', 'header_bg' => '#881337', 'header_text' => '#ffffff',
+            ]),
+            'plum' => array_merge($empty, [
+                'bg_type' => 'gradient', 'grad_start' => '#581c87', 'grad_end' => '#3b0764', 'grad_angle' => 135,
+                'card_bg' => '#ffffff', 'card_text' => '#3b0764', 'card_radius' => 10,
+                'btn_bg' => '#7e22ce', 'btn_hover' => '#6b21a8', 'btn_text' => '#ffffff',
+                'link_color' => '#7e22ce', 'header_bg' => '#581c87', 'header_text' => '#ffffff',
+            ]),
+            'honey' => array_merge($empty, [
+                'bg_type' => 'gradient', 'grad_start' => '#f59e0b', 'grad_end' => '#b45309', 'grad_angle' => 135,
+                'card_bg' => '#ffffff', 'card_text' => '#451a03', 'card_radius' => 8,
+                'btn_bg' => '#b45309', 'btn_hover' => '#92400e', 'btn_text' => '#ffffff',
+                'link_color' => '#b45309', 'header_bg' => '#f59e0b', 'header_text' => '#451a03',
+            ]),
+            'sand' => array_merge($empty, [
+                'bg_type' => 'color', 'bg_color' => '#f3ede0',
+                'card_bg' => '#ffffff', 'card_text' => '#3b3426', 'card_radius' => 6,
+                'btn_bg' => '#7c5e2f', 'btn_hover' => '#5e4723', 'btn_text' => '#ffffff',
+                'link_color' => '#7c5e2f', 'header_bg' => '#e7dcc8', 'header_text' => '#3b3426',
+            ]),
         ];
     }
 
@@ -97,6 +133,12 @@ final class ThemePresets
             'green'          => $tone('#2d6a4f', '#1b4332', '#081c15', 10),
             'orange'         => $tone('#c2410c', '#7c2d12', '#431407', 10),
             'minimal'        => $tone('#333333', '#333333', '#222222', 4),
+            'lagoon'         => $tone('#0f766e', '#115e59', '#042f2e', 10),
+            'midnight'       => $tone('#4f46e5', '#0b1026', '#060914', 12),
+            'raspberry'      => $tone('#be123c', '#881337', '#4c0519', 10),
+            'plum'           => $tone('#7e22ce', '#581c87', '#3b0764', 10),
+            'honey'          => $tone('#b45309', '#f59e0b', '#78350f', 8),
+            'sand'           => $tone('#7c5e2f', '#e7dcc8', '#3f3a30', 6),
         ];
     }
 

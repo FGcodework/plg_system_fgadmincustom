@@ -242,13 +242,14 @@ final class CssBuilder
                 . ' { color: ' . $headerText . ' !important; }';
         }
 
-        // With a brand color the frontend-link pill (Atum's own blue) would
-        // clash with the header; give it and its icon circle a translucent
+        // With a header color (its own or the brand color) the frontend-link pill
+        // (Atum's own blue) would clash with the header; give it and its icon circle a translucent
         // tint of the header text color so it follows any brand color.
         // "Match login button" below takes over when it is enabled.
-        if ($this->brandColor() !== '' && $headerBg !== ''
+        if ($headerBg !== ''
             && (int) $this->params->get('header_match_btn', 0) !== 1) {
-            $onDark = $headerText === '#ffffff';
+            // Dark or light is decided by the header color itself: its text color may be any light gray.
+            $onDark = ColorHelper::contrastText($headerBg) === '#ffffff';
 
             $css[] = '.view-login #header a.header-item-content, body.com_login #header a.header-item-content'
                 . ' { background-color: ' . ($onDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.10)')
@@ -260,6 +261,10 @@ final class CssBuilder
                 . ' body.com_login #header a.header-item-content .header-item-icon > *'
                 . ' { background-color: ' . ($onDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255, 255, 255, 0.6)')
                 . ' !important; }';
+            // The glyph in the circle: white on a dark header, dark on a light one.
+            $css[] = '.view-login #header a.header-item-content .header-item-icon *,'
+                . ' body.com_login #header a.header-item-content .header-item-icon *'
+                . ' { color: ' . $headerText . ' !important; }';
         }
 
         if ((int) $this->params->get('hide_lang_switcher', 0) === 1) {

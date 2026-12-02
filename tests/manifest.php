@@ -12,6 +12,7 @@ declare(strict_types=1);
 define('_JEXEC', 1);
 
 require __DIR__ . '/../src/Helper/Schema.php';
+require __DIR__ . '/../src/Helper/ThemePresets.php';
 
 use FG\Plugin\System\AdminCustom\Helper\Schema;
 
@@ -54,6 +55,17 @@ foreach ($xml->xpath('//fieldset[@label]') as $fieldset) {
 }
 
 $keys['PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION'] = true;
+
+// The preset list of the form is exactly the presets of the code (plus the empty "choose" entry), in the same order.
+$presetOptions = [];
+
+foreach ($names['theme_preset']->xpath('option') as $o) {
+    if ((string) $o['value'] !== '') {
+        $presetOptions[] = (string) $o['value'];
+    }
+}
+
+$ok($presetOptions === array_keys(\FG\Plugin\System\AdminCustom\Helper\ThemePresets::all()), 'form lists every preset of the code, in order');
 
 // Every key the manifest and the code use exists in both languages.
 $code = '';
@@ -127,7 +139,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.0.12', 'version 1.0.12');
+$ok((string) $xml->version === '1.1.1', 'version 1.1.1');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the

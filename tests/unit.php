@@ -210,9 +210,9 @@ foreach (P::admin() as $name => $a) {
         continue;
     }
 
-    foreach (['admin_header_color', 'admin_sidebar_color'] as $k) {
-        $eq(C::contrast($a[$k], '#ffffff') >= 4.5, true, "preset $name: white text is readable on $k");
-    }
+    $eq(C::contrast($a['admin_sidebar_color'], '#ffffff') >= 4.5, true, "preset $name: white text is readable on the sidebar");
+    // The header text is chosen from the header color (a light header gets dark text); it must read well either way.
+    $eq(C::contrast($a['admin_header_color'], C::contrastText($a['admin_header_color'])) >= 4.5, true, "preset $name: the header text is readable on the header");
 
     $eq(C::contrast($a['brand_color'], C::contrastText($a['brand_color'])) >= 4.5, true, "preset $name: button text is readable on the brand color");
     $eq($a['admin_sidebar_follow'], 0, "preset $name: the sidebar has its own color");
@@ -369,6 +369,14 @@ $eq(BM::apply('<div class="main-brand logo"><div>unbalanced', '/a.png', '', ''),
 // ------------------------------------------------------------------- Login CssBuilder
 $eq((new LoginCss(new Registry([])))->build() !== '', true, 'login css default has base rules');
 $eq(str_contains((new LoginCss(SC::login(new Registry(['brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), true, 'login css gets the Brand color');
+// The frontend-link pill of the login header follows the header color, with or without a brand color (1.1.1)
+$pill = static fn (array $p): string => (new LoginCss(SC::login(new Registry($p))))->build();
+$eq(str_contains($pill(['login_header_bg' => '#f59e0b']), 'rgba(0, 0, 0, 0.10)'), true, 'login css: a light header gets a dark translucent pill, no brand color needed');
+$eq(str_contains($pill(['login_header_bg' => '#115e59']), 'rgba(255, 255, 255, 0.16)'), true, 'login css: a dark header gets a light translucent pill');
+$eq(str_contains($pill(['login_header_bg' => '#f59e0b', 'login_header_match_btn' => '1', 'login_btn_bg' => '#b45309']), 'rgba(0, 0, 0, 0.10)'), false, 'login css: "match login button" takes over from the translucent pill');
+$eq(str_contains($pill(['login_header_bg' => '#e7dcc8']), '.header-item-icon * { color: #'), true, 'login css: the glyph in the pill circle takes the header text color (dark on a light header)');
+$eq(str_contains($pill(['login_header_bg' => '#0f0f1a', 'login_header_text' => '#e0e0e0']), 'rgba(255, 255, 255, 0.16)'), true, 'login css: a dark header with light gray (not white) text still counts as dark');
+$eq(str_contains($pill([]), 'header-item-content'), false, 'login css: without any header color the pill stays Atum\'s');
 $forgotRule = static fn (array $p): bool => str_contains((new LoginCss(SC::login(new Registry($p))))->build(), 'form ~ .text-center');
 $eq([$forgotRule([]), $forgotRule(['login_hide_forgot' => '0']), $forgotRule(['login_hide_forgot' => '1'])], [false, false, true], 'login css: recovery link hidden only when asked');
 $eq(str_contains((new LoginCss(SC::login(new Registry(['login_use_brand' => '0', 'brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), false, 'login css without Brand');
@@ -421,7 +429,7 @@ $eq([$var($gray, 'template-bg-dark-70'), $var($gray, 'quickicon-border')], ['hsl
 $eq($var($green, 'login-label-color'), $var($green, 'template-special-color'), 'admin css: form labels and the special color agree');
 $eq($var($green, 'login-label-color'), '#2d6a4f', 'admin css: form labels take the heading color (the header color, when readable), not Atum\'s navy');
 $eq(str_contains((new AdminCss(SC::admin(new Registry(['brand_color' => '#2d6a4f', 'admin_header_color' => '#112233']))))->build(), '--dropdown-item-bg: '), true, 'admin css: the user menu items are derived from the header');
-foreach (['dark', 'corporate_blue', 'green', 'orange', 'minimal'] as $preset) {
+foreach (array_diff(array_keys(P::admin()), ['reset']) as $preset) {
     $pc = (new AdminCss(SC::admin(new Registry(P::admin()[$preset]))))->build();
     foreach (['dropdown-header-bg', 'dropdown-item-bg'] as $name) {
         $eq($var($pc, $name) !== null && C::contrast((string) $var($pc, $name), '#ffffff') >= 4.5, true, 'admin css: ' . $preset . ' - white user-menu text is readable on ' . $name);
@@ -440,6 +448,24 @@ $eq([$var($gray, 'template-quickicon-bg'), $var($gray, 'quickicon-linkadd-bg')],
 foreach (['btn-success', 'btn-danger', 'btn-warning'] as $variant) {
     $eq(preg_match('/\.' . $variant . '\s*(\{|:)/', $green), 0, 'admin css: ' . $variant . ' is Atum\'s own (a mapping onto undefined tokens leaves it without a background)');
 }
+// Card style and density (1.1.1)
+$none = (new AdminCss(SC::admin(new Registry(['admin_card_style' => '', 'admin_density' => '']))))->build();
+$eq($none, '', 'look: Atum defaults emit no CSS');
+$shadow = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'shadow']))))->build();
+$eq([str_contains($shadow, '.card { border: 0 !important; box-shadow: 0 2px 10px'), str_contains($shadow, 'table')], [true, false], 'look: soft shadow - no border, a shadow, nothing about density');
+$shadowStrong = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'shadow', 'card_shadow' => 'strong']))))->build();
+$eq(str_contains($shadowStrong, '0 12px 32px'), true, 'look: soft shadow follows the shadow strength of the Brand tab');
+$outline = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'outline', 'card_shadow' => 'strong']))))->build();
+$eq([str_contains($outline, '.card { border: 1px solid'), substr_count($outline, 'box-shadow: none !important')], [true, 1], 'look: thin outline - a 1px line, no shadow, even when the Brand shadow is strong');
+$eq(strrpos($outline, 'border: 1px solid') > strrpos($outline, '0 12px 32px'), true, 'look: the outline comes after the Brand card shadow, so it wins');
+$compact = (new AdminCss(SC::admin(new Registry(['admin_density' => 'compact']))))->build();
+$eq([str_contains($compact, '.table > :not(caption) > * > *'), str_contains($compact, '.main-nav'), str_contains($compact, '.card {')], [true, true, false], 'look: compact tightens tables and the sidebar, leaves the card style alone');
+$eq((new AdminCss(SC::admin(new Registry(['admin_density' => 'bogus', 'admin_card_style' => 'bogus']))))->build(), '', 'look: unknown values change nothing');
+$eq(S::sanitize(['admin_card_style' => 'outline', 'admin_density' => 'compact'])['values'], ['admin_card_style' => 'outline', 'admin_density' => 'compact'], 'settings: card style and density import');
+$eq(S::sanitize(['admin_card_style' => 'neon', 'admin_density' => 'huge'])['rejected'], ['admin_card_style', 'admin_density'], 'settings: invalid card style and density are rejected');
+$eq(\FG\Plugin\System\AdminCustom\Helper\Schema::ADMIN, array_values(array_unique(\FG\Plugin\System\AdminCustom\Helper\Schema::ADMIN)), 'schema: admin keys are unique');
+$eq(array_slice(array_keys(P::all()), 0, 6), ['reset', 'dark', 'corporate_blue', 'green', 'orange', 'minimal'], 'presets: the original six keep their names and order');
+$eq(array_slice(array_keys(P::all()), 6), ['lagoon', 'midnight', 'raspberry', 'plum', 'honey', 'sand'], 'presets: the six new ones follow');
 $js = MenuScript::build();
 $eq(str_contains($js, 'fgapcMenuOpenFirst') && !str_contains($js, '<script'), true, 'menu script shape (guard shared with FG Admin Page Customizer)');
 

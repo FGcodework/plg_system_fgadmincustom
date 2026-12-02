@@ -62,7 +62,8 @@ final class CssBuilder
         $css = array_merge(
             $this->buildBrandCss(),
             $this->buildLogoCss(),
-            $this->buildShapeCss()
+            $this->buildShapeCss(),
+            $this->buildLookCss()
         );
 
         return implode("\n", array_filter($css, static fn (string $rule): bool => $rule !== ''));
@@ -110,7 +111,12 @@ final class CssBuilder
 
         // The user menu has white text on a dark background; a light header
         // color would make it unreadable, so it uses a darkened tone instead.
+        // Its items are a little lighter than the base, so the base is darkened until the items read well too.
         $menuBase = ColorHelper::contrast($header, '#ffffff') >= 4.5 ? $header : ColorHelper::shade($header, -0.55);
+
+        for ($i = 0; $i < 6 && ColorHelper::contrast(ColorHelper::shade($menuBase, 0.14), '#ffffff') < 4.5; $i++) {
+            $menuBase = ColorHelper::shade($menuBase, -0.15);
+        }
 
         $vars = [
             'hue'                               => (string) $hue,
@@ -476,6 +482,46 @@ final class CssBuilder
 
         if (isset($cardValues[$cardShadow])) {
             $css[] = $p . '.card { box-shadow: ' . $cardValues[$cardShadow] . ' !important; }';
+        }
+
+        return $css;
+    }
+
+    /**
+     * Card style (soft shadow or thin outline) and compact density. Both come after the shape rules
+     * and, being more specific, win over the brand rules, whatever the order of the settings.
+     *
+     * @return string[]
+     */
+    private function buildLookCss(): array
+    {
+        $css   = [];
+        $style = (string) $this->params->get('card_style', '');
+        $p     = 'html:root body.admin ';
+
+        if ($style === 'shadow') {
+            $shadow = ['subtle' => '0 1px 3px rgba(0, 0, 0, 0.15)', 'medium' => '0 2px 10px rgba(0, 0, 0, 0.16)', 'strong' => '0 12px 32px rgba(0, 0, 0, 0.28)'];
+            $chosen = $shadow[(string) $this->params->get('card_shadow', 'none')] ?? $shadow['medium'];
+
+            $css[] = $p . '.card { border: 0 !important; box-shadow: ' . $chosen . ' !important; }';
+        } elseif ($style === 'outline') {
+            $css[] = $p . '.card { border: 1px solid rgba(128, 128, 128, 0.35) !important; box-shadow: none !important; }';
+        }
+
+        if ((string) $this->params->get('density', '') === 'compact') {
+            // Tables, fields and buttons.
+            $css[] = $p . '.table > :not(caption) > * > * { padding: 0.35rem 0.6rem; }';
+            $css[] = $p . ':is(.form-control, .form-select) { padding-block: 0.3rem; min-height: 0; }';
+            $css[] = $p . '.btn { padding-block: 0.3rem; }';
+            $css[] = $p . '.form-label, ' . $p . '.control-label { margin-block-end: 0.2rem; }';
+            $css[] = $p . '.control-group { margin-block-end: 0.6rem; }';
+            // Cards, the dashboard and the toolbar.
+            $css[] = $p . '.card-header { padding: 0.6rem 0.8rem 0.5rem; }';
+            $css[] = $p . '.quick-icons :is(.quickicon-single, .quickicon-group) { min-block-size: 4.5rem; }';
+            $css[] = $p . '.quick-icons .quickicon > a { min-block-size: 4.5rem; padding-block: 0.25rem; }';
+            $css[] = $p . '.subhead { padding-block: 0.4rem; }';
+            // Sidebar menu.
+            $css[] = $p . '.main-nav :is(li > a, ul a) { min-height: 32px; }';
         }
 
         return $css;

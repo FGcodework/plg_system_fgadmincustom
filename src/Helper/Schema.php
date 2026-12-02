@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.0.12
+ * @version     1.1.1
  * @license     GNU General Public License version 2 or later
  *
  * The one place that knows how the settings of this plugin are named.
@@ -27,6 +27,12 @@ namespace FG\Plugin\System\AdminCustom\Helper;
 final class Schema
 {
     public const SHADOWS = ['none', 'subtle', 'medium', 'strong'];
+
+    /** Look of the cards of the administrator: Atum's own, soft shadow, thin outline. */
+    public const CARD_STYLES = ['', 'shadow', 'outline'];
+
+    /** Spacing of the administrator: Atum's own or compact. */
+    public const DENSITIES = ['', 'compact'];
 
     /** Settings shared by both contexts. */
     public const BRAND = ['brand_color', 'ctrl_radius', 'card_radius', 'btn_shadow', 'card_shadow'];
@@ -66,7 +72,7 @@ final class Schema
     /** Plain names of the administrator settings (without the "admin_" prefix); brand keys excluded. */
     public const ADMIN = [
         'header_color', 'sidebar_follow', 'sidebar_color', 'page_bg',
-        'logo', 'logo_small', 'logo_height', 'menu_open_first',
+        'logo', 'logo_small', 'logo_height', 'menu_open_first', 'card_style', 'density',
     ];
 
     /**
@@ -144,6 +150,8 @@ final class Schema
             'admin_logo_small'      => ['media'],
             'admin_logo_height'     => ['range', 16, 120],
             'admin_menu_open_first' => ['flag'],
+            'admin_card_style'      => ['list', self::CARD_STYLES],
+            'admin_density'         => ['list', self::DENSITIES],
         ];
     }
 }

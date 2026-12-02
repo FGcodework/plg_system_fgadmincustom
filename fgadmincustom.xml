@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026. GNU GPL v2 or later.</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.0.12</version>
+    <version>1.1.1</version>
     <description>PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION</description>
     <namespace path="src">FG\Plugin\System\AdminCustom</namespace>
     <scriptfile>script.php</scriptfile>
@@ -40,6 +40,12 @@
                     <option value="green">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_GREEN</option>
                     <option value="orange">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_ORANGE</option>
                     <option value="minimal">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_MINIMAL</option>
+                    <option value="lagoon">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_LAGOON</option>
+                    <option value="midnight">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_MIDNIGHT</option>
+                    <option value="raspberry">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_RASPBERRY</option>
+                    <option value="plum">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_PLUM</option>
+                    <option value="honey">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_HONEY</option>
+                    <option value="sand">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_SAND</option>
                 </field>
             </fieldset>
             <fieldset name="brand" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_BRAND">
@@ -76,6 +82,15 @@
                 <field name="admin_logo_height" type="number" label="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_LOGO_HEIGHT_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_LOGO_HEIGHT_DESC" min="16" max="120" />
             </fieldset>
             <fieldset name="behavior" label="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_FIELDSET_BEHAVIOR">
+                <field name="admin_card_style" type="list" default="" label="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_CARD_STYLE_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_CARD_STYLE_DESC">
+                    <option value="">PLG_SYSTEM_FGADMINCUSTOM_CARD_STYLE_DEFAULT</option>
+                    <option value="shadow">PLG_SYSTEM_FGADMINCUSTOM_CARD_STYLE_SHADOW</option>
+                    <option value="outline">PLG_SYSTEM_FGADMINCUSTOM_CARD_STYLE_OUTLINE</option>
+                </field>
+                <field name="admin_density" type="list" default="" label="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_DENSITY_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_DENSITY_DESC">
+                    <option value="">PLG_SYSTEM_FGADMINCUSTOM_DENSITY_DEFAULT</option>
+                    <option value="compact">PLG_SYSTEM_FGADMINCUSTOM_DENSITY_COMPACT</option>
+                </field>
                 <field name="admin_menu_open_first" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_MENU_OPEN_FIRST_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_ADMIN_MENU_OPEN_FIRST_DESC">
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
