@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.2.0
+ * @version     1.3.0
  * @license     GNU General Public License version 2 or later
  *
  * Translates the settings of the two plugins this one replaces

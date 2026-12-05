@@ -62,7 +62,7 @@ $adminHtml = '<header id="header"><div class="logo"><img src="a.svg" class="logo
 $params    = ['brand_color' => '#8b5a2b', 'login_logo' => 'images/login.png', 'admin_logo' => 'images/admin.png', 'admin_menu_open_first' => '1'];
 
 // --------------------------------------------------------------- subscriptions
-$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
+$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
 
 // ---------------------------------------------------------------- login page
 $app = new FakeApp('administrator', true, ['option' => 'com_login'], 'atum', $loginHtml);
@@ -619,6 +619,39 @@ $app->superUser = false;
 $app->state[$previewState] = 7;
 Access::$groups = [2];
 $eq($filter($app), [1, 1, 1], 'preview: a stored preview does nothing for a user who is not a Super User');
+
+// dashboard panels
+$mod = static fn (int $id, string $position, string $title = 'M') => (object) ['id' => $id, 'position' => $position, 'title' => $title];
+$modsFor = static function (FakeApp $app, array $hide, array $list) use ($plugin) {
+    $p = $plugin($app, ['menu_rules' => ['r' => ['groups' => ['7'], 'hide' => $hide]], 'admin_enabled' => '0']);
+    $p->announce(new Event('onAfterDispatch'));
+    $e = new Event('onAfterCleanModuleList', ['modules' => $list]);
+    $p->filterModules($e);
+
+    return array_map(static fn ($m) => $m->id, array_values($e->getArgument('modules')));
+};
+$list = [$mod(9, 'icon'), $mod(10, 'cpanel'), $mod(96, 'cpanel-content'), $mod(5, 'menu'), $mod(6, 'status')];
+Access::$groups = [7];
+$app = new FakeApp('administrator', false, ['option' => 'com_cpanel'], 'atum', $adminHtml);
+$app->superUser = false;
+$eq($modsFor($app, ['module:9', 'module:96'], $list), [10, 5, 6], 'panels: the hidden dashboard panels are taken out of the list');
+$eq($modsFor($app, ['module:5', 'module:6'], $list), [9, 10, 96, 5, 6], 'panels: a module outside the dashboards is never hidden (menu, status bar)');
+$eq($modsFor($app, ['section:MOD_MENU_MENUS'], $list), [9, 10, 96, 5, 6], 'panels: no panel rule, nothing taken out');
+$eq($modsFor($app, ['module:9'], []), [], 'panels: an empty list stays empty');
+Access::$groups = [2];
+$eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: a user of a group without a rule sees all panels');
+Access::$groups = [7];
+$app->superUser = true;
+$eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: a Super User sees all panels');
+$app->state['plg_system_fgadmincustom.preview'] = 7;
+$eq($modsFor($app, ['module:9'], $list), [10, 96, 5, 6], 'panels: a Super User in a preview sees what the group sees');
+$app           = new FakeApp('site', false, ['option' => 'com_content'], 'cassiopeia', '');
+$app->superUser = false;
+$eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: the site is never filtered');
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac' => 'off'], 'atum', $adminHtml);
+$app->superUser = false;
+$eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: safe mode shows all panels');
+$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events include the module list');
 
 echo $fail === 0 ? "OK: $n extension assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

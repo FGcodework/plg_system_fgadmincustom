@@ -139,7 +139,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.2.0', 'version 1.2.0');
+$ok((string) $xml->version === '1.3.0', 'version 1.3.0');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the
@@ -213,6 +213,7 @@ if ($argc >= 3) {
 }
 
 // ---- Menu by group
+$ok(!str_contains((string) file_get_contents($root . '/fgadmincustom.xml'), 'repeatable-table'), 'menu_rules: no table layout (its scroll box cuts off the dropdowns)');
 $fsx = $xml->xpath('//fieldset[@name="menu_groups"]');
 $ok(\count($fsx) === 1, 'fieldset menu_groups exists');
 $ok(\count($xml->xpath('//fieldset[@name="menu_groups"]//field[@name="menu_rules" and @type="subform"]')) === 1, 'menu_rules subform');

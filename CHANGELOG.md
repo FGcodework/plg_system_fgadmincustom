@@ -1,5 +1,15 @@
 # Changelog - plg_system_fgadmincustom
 
+## 1.3.0 (2026-12-03)
+- NEW: whole **dashboard panels** can be hidden per group, next to the pages: the panels of the Home Dashboard and of the section dashboards (Notifications, Logged-in Users, Popular Articles, Latest Actions, Privacy Dashboard, ...). They are in the same list ("Dashboard panel > Notifications (icon)") and follow the same rules as pages: a user in several groups with rules loses a panel only when every one of those groups hides it; a Super User sees all; the preview and `?fgac=off` work as for pages. This also removes the icons the panel itself holds (for example "Backup out of date", "Download Keys are missing") that lead to no menu page.
+- Only panels on the dashboard positions (`icon`, `cpanel`, `cpanel-*`) can be hidden; the menu, the status bar, the toolbar and other administrator modules are never touched, whatever the settings hold.
+- A panel is hidden only for this user's page view (the module list is filtered); the module itself is not changed, unpublished or moved. Its key is the module id, so, like the group ids, it differs from site to site and is not exported.
+- Tests: panel keys (accepted and refused forms), the dashboard positions, the filter (hidden panels, modules outside the dashboards, no rule, a group without a rule, Super User, preview, site, safe mode). Checked in a real Joomla 5.4: the Administrator group loses Notifications on the Home Dashboard and Popular Articles on the Content dashboard (preview), the Super User still sees both.
+
+## 1.2.1 (2026-12-03)
+- FIX: the page and group lists of the Menu by group tab were cut off by the table the rules were shown in (only the first entry was visible). The rules are now shown as rows, one box per rule, with the move buttons, and the lists open in full.
+- Tests: the manifest checks that the rules do not use the table layout.
+
 ## 1.2.0 (2026-12-03)
 - NEW: **Menu by group** tab. Pick user groups and the pages they should not see; the pages disappear from the side menu, from the System dashboard, from the dashboard icons (Quick Icons) and from the FG Command Palette (1.0.1 or newer). Hiding a section hides everything below it; hiding a page hides the dashboard icon that leads to it, including its "add" link. A user in several groups that have rules sees a page unless every one of those groups hides it; a group without a rule changes nothing. Super Users always see everything.
 - NEW: **Preview**. A Super User can see the administrator as a member of a group sees it (buttons on the tab, a bar at the bottom ends the preview). Needs a token, changes nothing and is per session.

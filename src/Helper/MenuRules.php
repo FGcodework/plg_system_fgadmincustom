@@ -29,7 +29,7 @@ final class MenuRules
     private const MAX_KEYS = 400;
 
     /** A link written the way Joomla writes it in its menus. */
-    private const KEY = '~^(?:index\.php\?[A-Za-z0-9_\-.:?&=%\[\]/,]{1,300}|section:[A-Za-z0-9_.\-]{1,100})$~';
+    private const KEY = '~^(?:index\.php\?[A-Za-z0-9_\-.:?&=%\[\]/,]{1,300}|section:[A-Za-z0-9_.\-]{1,100}|module:[1-9][0-9]{0,8})$~';
 
     /**
      * Key of a menu item: its link, or "section:" + the title key. Null for an item that cannot be hidden
@@ -48,6 +48,42 @@ final class MenuRules
         }
 
         return self::clean('section:' . trim($title));
+    }
+
+    /**
+     * Key of a dashboard panel (an administrator module).
+     */
+    public static function moduleKey(int $id): ?string
+    {
+        return $id > 0 ? 'module:' . $id : null;
+    }
+
+    /**
+     * Ids of the administrator modules among the hidden keys.
+     *
+     * @param string[] $hidden
+     *
+     * @return int[]
+     */
+    public static function moduleIds(array $hidden): array
+    {
+        $ids = [];
+
+        foreach ($hidden as $key) {
+            if (\is_string($key) && preg_match('~^module:([1-9][0-9]{0,8})$~', $key, $m) === 1) {
+                $ids[(int) $m[1]] = (int) $m[1];
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * Positions of the dashboards: the panels there may be hidden (the menu, the toolbar and the like never).
+     */
+    public static function isDashboardPosition(string $position): bool
+    {
+        return preg_match('~^(?:icon|cpanel(?:-[a-z0-9_]+)*)$~', $position) === 1;
     }
 
     public static function clean(mixed $key): ?string

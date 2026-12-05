@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.2.0
+ * @version     1.3.0
  * @license     GNU General Public License version 2 or later
  *
  * Visual customization of the Joomla administrator (Atum template, Joomla 5/6)
@@ -55,7 +55,7 @@ use Joomla\Event\SubscriberInterface;
 final class AdminCustom extends CMSPlugin implements SubscriberInterface
 {
     /** Shown in the generated CSS comment. */
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     /** Value of the "schema" marker in the settings export. */
     public const EXPORT_SCHEMA = 'fgadmincustom/1';
@@ -86,6 +86,7 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
         return [
             'onAfterDispatch'      => 'announce',
             'onPreprocessMenuItems' => 'filterMenu',
+            'onAfterCleanModuleList' => 'filterModules',
             'onBeforeCompileHead'  => 'injectAssets',
             'onAfterRender'        => 'modifyBody',
             'onContentPrepareForm' => 'prepareAdminForm',
@@ -305,6 +306,36 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
 
             if ($hidden !== []) {
                 MenuFilter::hide((array) $event->getArgument('subject', []), $hidden);
+            }
+        } catch (\Throwable $e) {
+            $this->fail($e);
+        }
+    }
+
+    /**
+     * Takes the dashboard panels the user's group must not see out of the module list.
+     */
+    public function filterModules(Event $event): void
+    {
+        try {
+            $app = $this->getApplication();
+
+            if (!$app instanceof CMSApplicationInterface || !$app->isClient('administrator')) {
+                return;
+            }
+
+            $ids = MenuRules::moduleIds($this->hiddenForUser());
+
+            if ($ids === []) {
+                return;
+            }
+
+            $set      = array_flip($ids);
+            $modules  = (array) $event->getArgument('modules', []);
+            $filtered = array_filter($modules, static fn ($m): bool => !(\is_object($m) && isset($set[(int) ($m->id ?? 0)]) && MenuRules::isDashboardPosition((string) ($m->position ?? ''))));
+
+            if (\count($filtered) !== \count($modules)) {
+                $event->setArgument('modules', $filtered);
             }
         } catch (\Throwable $e) {
             $this->fail($e);

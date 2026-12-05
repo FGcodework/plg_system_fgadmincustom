@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026. GNU GPL v2 or later.</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <description>PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION</description>
     <namespace path="src">FG\Plugin\System\AdminCustom</namespace>
     <scriptfile>script.php</scriptfile>
@@ -100,7 +100,7 @@
                 <field name="menu_note" type="note" label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_NOTE_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_NOTE_DESC" class="alert alert-warning" />
                 <field name="menu_rules" type="subform" multiple="true" min="0" max="50"
                     label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_DESC"
-                    layout="joomla.form.field.subform.repeatable-table" buttons="add,remove">
+                    layout="joomla.form.field.subform.repeatable" buttons="add,remove,move">
                     <form>
                         <field name="groups" type="usergrouplist" multiple="true" layout="joomla.form.field.list-fancy-select"
                             label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_GROUPS_LABEL" />

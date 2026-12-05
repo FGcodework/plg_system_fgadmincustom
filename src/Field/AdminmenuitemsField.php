@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace FG\Plugin\System\AdminCustom\Field;
 
 use FG\Plugin\System\AdminCustom\Admin\MenuFilter;
+use FG\Plugin\System\AdminCustom\Helper\MenuRules;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\Helper\ModuleHelper;
@@ -54,6 +55,27 @@ class AdminmenuitemsField extends ListField
             $pages = [];
         } finally {
             MenuFilter::$suspended = $was;
+        }
+
+        try {
+            $db    = Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
+            $query = $db->getQuery(true)
+                ->select([$db->quoteName('id'), $db->quoteName('title'), $db->quoteName('position')])
+                ->from($db->quoteName('#__modules'))
+                ->where($db->quoteName('client_id') . ' = 1')
+                ->where($db->quoteName('published') . ' IN (0, 1)')
+                ->order([$db->quoteName('position'), $db->quoteName('ordering')]);
+            $prefix = Text::_('PLG_SYSTEM_FGADMINCUSTOM_MENURULES_PANEL');
+
+            foreach ($db->setQuery($query)->loadObjectList() as $m) {
+                $key = MenuRules::moduleKey((int) $m->id);
+
+                if ($key !== null && MenuRules::isDashboardPosition((string) $m->position)) {
+                    $pages[$key] = $prefix . ' › ' . trim((string) $m->title) . ' (' . $m->position . ')';
+                }
+            }
+        } catch (\Throwable $e) {
+            // The pages alone are still useful.
         }
 
         foreach ($pages as $key => $label) {

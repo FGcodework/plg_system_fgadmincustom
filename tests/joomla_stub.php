@@ -22,6 +22,13 @@ namespace Joomla\Event {
             return $this->args[$name] ?? $default;
         }
 
+        public function setArgument(string $name, $value): static
+        {
+            $this->args[$name] = $value;
+
+            return $this;
+        }
+
         public array $results = [];
 
         public function addResult($data): static
