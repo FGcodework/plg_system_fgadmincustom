@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.3.0
+ * @version     1.4.0
  * @license     GNU General Public License version 2 or later
  *
  * Finds text/background pairs of the login page that were typed in by hand and

@@ -62,7 +62,7 @@ $adminHtml = '<header id="header"><div class="logo"><img src="a.svg" class="logo
 $params    = ['brand_color' => '#8b5a2b', 'login_logo' => 'images/login.png', 'admin_logo' => 'images/admin.png', 'admin_menu_open_first' => '1'];
 
 // --------------------------------------------------------------- subscriptions
-$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
+$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterRoute', 'onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onGetIcons', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
 
 // ---------------------------------------------------------------- login page
 $app = new FakeApp('administrator', true, ['option' => 'com_login'], 'atum', $loginHtml);
@@ -537,6 +537,7 @@ $shown = static function (array $items): array {
 $filter = static function (FakeApp $app, string $context = 'com_menus.administrator.module', array $params = []) use ($plugin, $mkItem, $menuRules, $shown, $run) {
     $items = [$mkItem('index.php?option=com_users&view=users'), $mkItem('index.php?option=com_content&view=articles'), $mkItem('#', 'MOD_MENU_MENUS', 'container')];
     $p     = $plugin($app, $params + $menuRules + ['admin_enabled' => '0']);
+    $p->early(new Event('onAfterRoute'));
     $p->announce(new Event('onAfterDispatch'));
     $p->filterMenu(new Event('onPreprocessMenuItems', ['context' => $context, 'subject' => $items, 'params' => null, 'enabled' => false]));
 
@@ -590,23 +591,23 @@ $previewState = 'plg_system_fgadmincustom.preview';
 $app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac_preview' => '7'], 'atum', $adminHtml);
 $app->superUser = true;
 Session::$valid = true;
-$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$plugin($app, $menuRules)->early(new Event('onAfterRoute'));
 $eq($app->state[$previewState] ?? null, 7, 'preview: a Super User with a token starts it');
 $app->query = ['option' => 'com_cpanel', 'fgac_preview' => '0'];
-$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$plugin($app, $menuRules)->early(new Event('onAfterRoute'));
 $eq($app->state[$previewState] ?? null, 0, 'preview: 0 ends it');
 $app->state = [];
 $app->query = ['option' => 'com_cpanel', 'fgac_preview' => '7'];
 Session::$valid = false;
-$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$plugin($app, $menuRules)->early(new Event('onAfterRoute'));
 $eq($app->state[$previewState] ?? null, null, 'preview: without a valid token nothing happens');
 Session::$valid = true;
 $app->superUser = false;
-$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$plugin($app, $menuRules)->early(new Event('onAfterRoute'));
 $eq($app->state[$previewState] ?? null, null, 'preview: a user who is not a Super User cannot start it');
 $app->query = ['option' => 'com_cpanel', 'fgac_preview' => '-3'];
 $app->superUser = true;
-$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$plugin($app, $menuRules)->early(new Event('onAfterRoute'));
 $eq($app->state[$previewState] ?? null, 0, 'preview: a negative group counts as none');
 
 // a Super User in a preview sees what the group sees
@@ -624,6 +625,7 @@ $eq($filter($app), [1, 1, 1], 'preview: a stored preview does nothing for a user
 $mod = static fn (int $id, string $position, string $title = 'M') => (object) ['id' => $id, 'position' => $position, 'title' => $title];
 $modsFor = static function (FakeApp $app, array $hide, array $list) use ($plugin) {
     $p = $plugin($app, ['menu_rules' => ['r' => ['groups' => ['7'], 'hide' => $hide]], 'admin_enabled' => '0']);
+    $p->early(new Event('onAfterRoute'));
     $p->announce(new Event('onAfterDispatch'));
     $e = new Event('onAfterCleanModuleList', ['modules' => $list]);
     $p->filterModules($e);
@@ -651,7 +653,74 @@ $eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: the site is
 $app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac' => 'off'], 'atum', $adminHtml);
 $app->superUser = false;
 $eq($modsFor($app, ['module:9'], $list), [9, 10, 96, 5, 6], 'panels: safe mode shows all panels');
-$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events include the module list');
+$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterRoute', 'onAfterDispatch', 'onPreprocessMenuItems', 'onAfterCleanModuleList', 'onGetIcons', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events include the module list');
+
+// the panels of the dashboard are loaded before onAfterDispatch: the first request of a preview / of ?fgac=off must count already
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac_preview' => '7'], 'atum', $adminHtml);
+$app->superUser = true;
+Access::$groups = [7];
+$p = $plugin($app, ['menu_rules' => ['r' => ['groups' => ['7'], 'hide' => ['module:9']]], 'admin_enabled' => '0']);
+$p->early(new Event('onAfterRoute'));
+$e = new Event('onAfterCleanModuleList', ['modules' => [$mod(9, 'icon'), $mod(10, 'cpanel')]]);
+$p->filterModules($e);
+$eq(array_map(static fn ($m) => $m->id, array_values($e->getArgument('modules'))), [10], 'first request of a preview: the panel is already gone (before onAfterDispatch)');
+$app->query = ['option' => 'com_cpanel', 'fgac_preview' => '0'];
+$p = $plugin($app, ['menu_rules' => ['r' => ['groups' => ['7'], 'hide' => ['module:9']]], 'admin_enabled' => '0']);
+$p->early(new Event('onAfterRoute'));
+$e = new Event('onAfterCleanModuleList', ['modules' => [$mod(9, 'icon'), $mod(10, 'cpanel')]]);
+$p->filterModules($e);
+$eq(array_map(static fn ($m) => $m->id, array_values($e->getArgument('modules'))), [9, 10], 'first request after the preview ends: everything is back');
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac' => 'off'], 'atum', $adminHtml);
+$app->superUser = false;
+$p = $plugin($app, ['menu_rules' => ['r' => ['groups' => ['7'], 'hide' => ['module:9']]], 'admin_enabled' => '0']);
+$p->early(new Event('onAfterRoute'));
+$e = new Event('onAfterCleanModuleList', ['modules' => [$mod(9, 'icon')]]);
+$p->filterModules($e);
+$eq(\count($e->getArgument('modules')), 1, 'first request with ?fgac=off: nothing is hidden');
+
+// the icon in the "3rd Party" panel of the dashboard
+\Joomla\CMS\Plugin\PluginHelper::$plugin = (object) ['id' => 258];
+$icons = static function (FakeApp $app, string $context = 'mod_quickicon', array $params = []) use ($plugin) {
+    // like Joomla's QuickIconsEvent: the context is read with getContext(), it is not an argument
+    $e = new class ('onGetIcons', [], $context) extends Event {
+        public function __construct(string $name, array $args, private string $ctx)
+        {
+            parent::__construct($name, $args);
+        }
+
+        public function getContext(): string
+        {
+            return $this->ctx;
+        }
+    };
+    $plugin($app, $params)->addDashboardIcon($e);
+
+    return $e->getArgument('result', []);
+};
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel'], 'atum', $adminHtml);
+$app->superUser = true;
+$r              = $icons($app);
+$eq(\count($r), 1, 'icon: a Super User gets it');
+$i = $r[0][0] ?? [];
+$eq([$i['link'] ?? null, $i['image'] ?? null, $i['id'] ?? null, $i['access'] ?? null], ['index.php?option=com_plugins&task=plugin.edit&extension_id=258', 'icon-palette', 'plg_system_fgadmincustom_quickicon', ['core.admin']], 'icon: link to the settings, own id, Super Users only');
+$eq($icons($app, 'mod_quickicon', ['admin_dashboard_icon' => '0']), [], 'icon: switched off in the settings');
+$eq(\count($icons($app, 'mod_quickicon', ['admin_dashboard_icon' => '1'])), 1, 'icon: switched on explicitly');
+$eq($icons($app, 'site_quickicon'), [], 'icon: other panels do not get it');
+$eq($icons($app, 'update_quickicon'), [], 'icon: the Notifications panel does not get it');
+$app->superUser = false;
+$eq($icons($app), [], 'icon: not for a user who is not a Super User');
+$guest = new FakeApp('administrator', true, ['option' => 'com_login'], 'atum', $loginHtml);
+$eq($icons($guest), [], 'icon: not for a guest');
+$site = new FakeApp('site', false, ['option' => 'com_content'], 'cassiopeia', '');
+$site->superUser = true;
+$eq($icons($site), [], 'icon: not on the site');
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel'], 'atum', $adminHtml);
+$app->superUser = true;
+$app->state['plg_system_fgadmincustom.preview'] = 7;
+$eq($icons($app), [], 'icon: not shown in a preview of a group');
+$app->state = [];
+\Joomla\CMS\Plugin\PluginHelper::$plugin = null;
+$eq($icons($app), [], 'icon: nothing when the plugin id is unknown');
 
 echo $fail === 0 ? "OK: $n extension assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

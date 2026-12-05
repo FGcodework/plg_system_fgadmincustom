@@ -32,6 +32,7 @@ independent of, FG Admin Login Customizer and FG Admin Page Customizer.
 - **Logged-in administrator**: header color, sidebar color (or "follow the header"), page background, expanded and collapsed header logo, optional "open the first menu entry" behavior
 - **Card style and density** (administrator): cards as in Atum, with a soft shadow or with a thin outline; a compact spacing of tables, forms, cards and the sidebar menu
 - **Menu by group**: hide admin menu pages, System dashboard entries, dashboard icons and whole dashboard panels (such as Notifications) from chosen user groups (tidiness, not security), with a preview as a member of the group
+- **Dashboard icon** for Super Users in the "3rd Party" panel, leading to the settings (switchable; nothing is stored, so updates and removal need no cleanup)
 - **Separate switches** for the login page and the logged-in administrator
 - **Recovery switch** `?fgac=off` (see below) and isolated error handling: a failure in one part is logged and never breaks the other or the login form
 - **Export / Import** as JSON; also reads the Export JSON of the two old plugins

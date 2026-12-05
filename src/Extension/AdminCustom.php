@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.3.0
+ * @version     1.4.0
  * @license     GNU General Public License version 2 or later
  *
  * Visual customization of the Joomla administrator (Atum template, Joomla 5/6)
@@ -55,7 +55,7 @@ use Joomla\Event\SubscriberInterface;
 final class AdminCustom extends CMSPlugin implements SubscriberInterface
 {
     /** Shown in the generated CSS comment. */
-    public const VERSION = '1.3.0';
+    public const VERSION = '1.4.0';
 
     /** Value of the "schema" marker in the settings export. */
     public const EXPORT_SCHEMA = 'fgadmincustom/1';
@@ -84,9 +84,11 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
+            'onAfterRoute'         => 'early',
             'onAfterDispatch'      => 'announce',
             'onPreprocessMenuItems' => 'filterMenu',
             'onAfterCleanModuleList' => 'filterModules',
+            'onGetIcons'           => 'addDashboardIcon',
             'onBeforeCompileHead'  => 'injectAssets',
             'onAfterRender'        => 'modifyBody',
             'onContentPrepareForm' => 'prepareAdminForm',
@@ -313,6 +315,55 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * The icon of this plugin in the "3rd Party" panel of the dashboard, for Super Users only. It is
+     * offered by this event on every request, so nothing is stored and an update has nothing to migrate.
+     */
+    public function addDashboardIcon(Event $event): void
+    {
+        try {
+            $app = $this->getApplication();
+
+            if (
+                !$app instanceof CMSApplicationInterface || !$app->isClient('administrator')
+                || (string) (method_exists($event, 'getContext') ? $event->getContext() : $event->getArgument('context', '')) !== 'mod_quickicon'
+                || (int) $this->params->get('admin_dashboard_icon', 1) !== 1
+            ) {
+                return;
+            }
+
+            $user = $app->getIdentity();
+
+            // A Super User only; in a preview he sees the dashboard of the group, which has no such icon.
+            if ($user === null || $user->guest || !$user->authorise('core.admin') || $this->previewGroup() > 0) {
+                return;
+            }
+
+            $self = PluginHelper::getPlugin('system', 'fgadmincustom');
+            $id   = (int) ($self->id ?? 0);
+
+            if ($id < 1) {
+                return;
+            }
+
+            $this->loadLanguage();
+            // Like the icons of Joomla's own plugins: the event's "result" argument holds a list of lists of icons.
+            $result   = (array) $event->getArgument('result', []);
+            $result[] = [[
+                'link'   => 'index.php?option=com_plugins&task=plugin.edit&extension_id=' . $id,
+                'image'  => 'icon-palette',
+                'icon'   => '',
+                'text'   => Text::_('PLG_SYSTEM_FGADMINCUSTOM_QUICKICON_TEXT'),
+                'id'     => 'plg_system_fgadmincustom_quickicon',
+                'group'  => 'MOD_QUICKICON',
+                'access' => ['core.admin'],
+            ]];
+            $event->setArgument('result', $result);
+        } catch (\Throwable $e) {
+            $this->fail($e);
+        }
+    }
+
+    /**
      * Takes the dashboard panels the user's group must not see out of the module list.
      */
     public function filterModules(Event $event): void
@@ -378,7 +429,8 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
         $title = (string) $db->setQuery($query)->loadResult();
 
         $this->loadLanguage();
-        $exit = 'index.php?fgac_preview=0&amp;' . Session::getFormToken() . '=1';
+        $self = PluginHelper::getPlugin('system', 'fgadmincustom');
+        $exit = htmlspecialchars(MenuRules::previewExitUrl((int) ($self->id ?? 0), Session::getFormToken()), ENT_QUOTES, 'UTF-8');
         $bar  = '<div style="position:fixed;z-index:99999;bottom:0;left:0;right:0;padding:.5rem 1rem;background:#b45309;color:#fff;text-align:center;font:600 14px/1.4 sans-serif">'
             . htmlspecialchars(Text::sprintf('PLG_SYSTEM_FGADMINCUSTOM_PREVIEW_BAR', $title !== '' ? $title : (string) $group), ENT_QUOTES, 'UTF-8')
             . ' <a href="' . $exit . '" style="color:#fff;text-decoration:underline;margin-inline-start:.75rem">'
@@ -398,11 +450,29 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
      * queued in onBeforeCompileHead (where the CSS is added) is too late and
      * is never shown.
      */
-    public function announce(Event $event): void
+    public function early(Event $event): void
     {
         try {
             $this->handlePreviewRequest();
 
+            // The recovery switch has to count from the first request too: the dashboard panels are
+            // loaded while the component runs, before onAfterDispatch.
+            $app   = $this->getApplication();
+            $param = $app instanceof CMSApplicationInterface && $app->isClient('administrator') ? $app->getInput()->getCmd('fgac', '') : '';
+
+            if ($param === 'off' || $param === 'on') {
+                $app->setUserState(self::SAFE_STATE, $param === 'off' ? 1 : 0);
+            }
+
+            $this->hiddenPages = null;
+        } catch (\Throwable $e) {
+            $this->fail($e);
+        }
+    }
+
+    public function announce(Event $event): void
+    {
+        try {
             if ($this->context() !== self::CONTEXT_ADMIN) {
                 return;
             }

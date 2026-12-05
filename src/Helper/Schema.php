@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.3.0
+ * @version     1.4.0
  * @license     GNU General Public License version 2 or later
  *
  * The one place that knows how the settings of this plugin are named.
@@ -150,6 +150,7 @@ final class Schema
             'admin_logo_small'      => ['media'],
             'admin_logo_height'     => ['range', 16, 120],
             'admin_menu_open_first' => ['flag'],
+            'admin_dashboard_icon'  => ['flag'],
             'admin_card_style'      => ['list', self::CARD_STYLES],
             'admin_density'         => ['list', self::DENSITIES],
         ];

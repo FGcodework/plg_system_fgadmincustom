@@ -214,9 +214,11 @@ namespace Joomla\CMS\Plugin {
         /** @var string[] "group/element" of enabled plugins */
         public static array $enabled = [];
 
+        public static ?object $plugin = null;
+
         public static function getPlugin(string $type, ?string $plugin = null)
         {
-            return null;
+            return self::$plugin;
         }
 
         public static function isEnabled(string $type, ?string $plugin = null): bool

@@ -139,7 +139,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.3.0', 'version 1.3.0');
+$ok((string) $xml->version === '1.4.0', 'version 1.4.0');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the

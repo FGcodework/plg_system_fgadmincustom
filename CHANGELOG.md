@@ -1,5 +1,18 @@
 # Changelog - plg_system_fgadmincustom
 
+## 1.4.0 (2026-12-03)
+- NEW: an icon **FG Admin Customizer** in the "3rd Party" panel of the Home Dashboard, leading to the settings of the plugin. Only Super Users see it (the icon asks for `core.admin`, and the plugin checks it too); it is not shown in a preview of a group. Switch: Administrator tab > "Dashboard icon" (on by default; also part of Export / Import).
+- The icon is not stored anywhere (no module, no database row): the plugin offers it through Joomla's `onGetIcons` event each time the dashboard is built. So an update has nothing to migrate or duplicate, it appears together with the plugin and goes with it when the plugin is disabled or uninstalled. A site that updates from an earlier version gets it at once, as the switch is on unless it was saved as off.
+- Tests: the icon for a Super User (link, id, access), for others, guests, the site, other panels, the Notifications panel, the preview, the switch and an unknown plugin id.
+
+## 1.3.2 (2026-12-03)
+- CHANGE: "End the preview" now returns to the settings of this plugin (where the preview was started) instead of the start page of the administrator. It ends the preview and opens the plugin in one step.
+- Tests: the address of the way back (with the plugin id, without it, odd values).
+
+## 1.3.1 (2026-12-03)
+- FIX: the first page after "See as: ..." still showed the hidden dashboard panels (and the first page after ending the preview still hid them), the following pages were right. The panels of the dashboard are loaded while the component runs, but the preview was switched on only after that. The preview and the recovery switch `?fgac=off` are now handled right after the route is known, so they count from the very first request.
+- Tests: the first request of a preview, of its end and of `?fgac=off` (before onAfterDispatch). Found by clicking Save and then the preview button in a real Joomla 5.4.
+
 ## 1.3.0 (2026-12-03)
 - NEW: whole **dashboard panels** can be hidden per group, next to the pages: the panels of the Home Dashboard and of the section dashboards (Notifications, Logged-in Users, Popular Articles, Latest Actions, Privacy Dashboard, ...). They are in the same list ("Dashboard panel > Notifications (icon)") and follow the same rules as pages: a user in several groups with rules loses a panel only when every one of those groups hides it; a Super User sees all; the preview and `?fgac=off` work as for pages. This also removes the icons the panel itself holds (for example "Backup out of date", "Download Keys are missing") that lead to no menu page.
 - Only panels on the dashboard positions (`icon`, `cpanel`, `cpanel-*`) can be hidden; the menu, the status bar, the toolbar and other administrator modules are never touched, whatever the settings hold.

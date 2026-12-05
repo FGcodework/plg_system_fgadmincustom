@@ -51,6 +51,18 @@ final class MenuRules
     }
 
     /**
+     * Where "End the preview" leads: ends it and opens the settings of this plugin again (the preview
+     * is started from there), or the start page when the plugin's id is not known.
+     */
+    public static function previewExitUrl(int $pluginId, string $token): string
+    {
+        $token = preg_match('/^[A-Za-z0-9]{1,64}$/', $token) === 1 ? $token : '';
+        $edit  = $pluginId > 0 ? 'option=com_plugins&task=plugin.edit&extension_id=' . $pluginId . '&' : '';
+
+        return 'index.php?' . $edit . 'fgac_preview=0' . ($token !== '' ? '&' . $token . '=1' : '');
+    }
+
+    /**
      * Key of a dashboard panel (an administrator module).
      */
     public static function moduleKey(int $id): ?string

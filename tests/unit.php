@@ -371,7 +371,7 @@ $eq(BM::apply('<div class="main-brand logo"><div>unbalanced', '/a.png', '', ''),
 // ------------------------------------------------------------------- Login CssBuilder
 $eq((new LoginCss(new Registry([])))->build() !== '', true, 'login css default has base rules');
 $eq(str_contains((new LoginCss(SC::login(new Registry(['brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), true, 'login css gets the Brand color');
-// The frontend-link pill of the login header follows the header color, with or without a brand color (1.3.0)
+// The frontend-link pill of the login header follows the header color, with or without a brand color (1.4.0)
 $pill = static fn (array $p): string => (new LoginCss(SC::login(new Registry($p))))->build();
 $eq(str_contains($pill(['login_header_bg' => '#f59e0b']), 'rgba(0, 0, 0, 0.10)'), true, 'login css: a light header gets a dark translucent pill, no brand color needed');
 $eq(str_contains($pill(['login_header_bg' => '#115e59']), 'rgba(255, 255, 255, 0.16)'), true, 'login css: a dark header gets a light translucent pill');
@@ -450,7 +450,7 @@ $eq([$var($gray, 'template-quickicon-bg'), $var($gray, 'quickicon-linkadd-bg')],
 foreach (['btn-success', 'btn-danger', 'btn-warning'] as $variant) {
     $eq(preg_match('/\.' . $variant . '\s*(\{|:)/', $green), 0, 'admin css: ' . $variant . ' is Atum\'s own (a mapping onto undefined tokens leaves it without a background)');
 }
-// Card style and density (1.3.0)
+// Card style and density (1.4.0)
 $none = (new AdminCss(SC::admin(new Registry(['admin_card_style' => '', 'admin_density' => '']))))->build();
 $eq($none, '', 'look: Atum defaults emit no CSS');
 $shadow = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'shadow']))))->build();
@@ -620,6 +620,12 @@ foreach (['menu', 'status', 'toolbar', 'title', 'sidebar', 'cpanel-', 'cpanel_x'
     $eq(MR::isDashboardPosition($pos), false, "not a dashboard position: '$pos'");
 }
 $eq(MR::parse([['groups' => [7], 'hide' => ['module:9', 'section:A']]]), [['groups' => [7], 'hide' => ['module:9', 'section:A']]], 'parse: a panel key can sit among the pages');
+
+// ---- Menu by group: the way back from a preview
+$eq(MR::previewExitUrl(258, 'abc123'), 'index.php?option=com_plugins&task=plugin.edit&extension_id=258&fgac_preview=0&abc123=1', 'exit: back to the plugin settings');
+$eq(MR::previewExitUrl(0, 'abc123'), 'index.php?fgac_preview=0&abc123=1', 'exit: no plugin id, the start page');
+$eq(MR::previewExitUrl(-5, 'abc123'), 'index.php?fgac_preview=0&abc123=1', 'exit: a negative id is not used');
+$eq(MR::previewExitUrl(258, 'a"b&c'), 'index.php?option=com_plugins&task=plugin.edit&extension_id=258&fgac_preview=0', 'exit: an odd token is left out');
 
 echo $fail === 0 ? "OK: $n unit assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);
