@@ -14,6 +14,16 @@ class FakeInput
     {
     }
 
+    public function exists(string $name): bool
+    {
+        return \array_key_exists($name, $this->values);
+    }
+
+    public function getInt(string $name, int $default = 0): int
+    {
+        return (int) ($this->values[$name] ?? $default);
+    }
+
     public function getCmd(string $name, string $default = ''): string
     {
         return (string) ($this->values[$name] ?? $default);
@@ -47,7 +57,7 @@ class FakeApp implements CMSApplicationInterface
         $super = $this->superUser;
 
         return new class ($this->guest ? 1 : 0, $super) {
-            public function __construct(public int $guest, private bool $super)
+            public function __construct(public int $guest, private bool $super, public int $id = 5)
             {
             }
 

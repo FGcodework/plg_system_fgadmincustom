@@ -105,7 +105,7 @@ foreach (['en-GB', 'sk-SK'] as $tag) {
 }
 
 // Manifest fields <-> importable settings.
-$actions = ['support_note', 'export_json', 'import_json', 'theme_preset', 'login_custom_js', 'login_custom_css'];
+$actions = ['menu_note', 'menu_rules', 'groups', 'hide', 'menu_preview', 'support_note', 'export_json', 'import_json', 'theme_preset', 'login_custom_js', 'login_custom_css'];
 
 foreach (Schema::fields() as $key => $spec) {
     $ok(isset($names[$key]), "schema key $key has a manifest field");
@@ -139,7 +139,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.1.1', 'version 1.1.1');
+$ok((string) $xml->version === '1.2.0', 'version 1.2.0');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the
@@ -211,6 +211,16 @@ if ($argc >= 3) {
 
     $ok($new['login_use_brand'] === '1' && $new['login_enabled'] === '1' && $new['admin_enabled'] === '1', 'scope switches default on');
 }
+
+// ---- Menu by group
+$fsx = $xml->xpath('//fieldset[@name="menu_groups"]');
+$ok(\count($fsx) === 1, 'fieldset menu_groups exists');
+$ok(\count($xml->xpath('//fieldset[@name="menu_groups"]//field[@name="menu_rules" and @type="subform"]')) === 1, 'menu_rules subform');
+$ok(\count($xml->xpath('//field[@name="menu_rules"]//field[@name="groups" and @type="usergrouplist"]')) === 1, 'subform: groups');
+$ok(\count($xml->xpath('//field[@name="menu_rules"]//field[@name="hide" and @type="Adminmenuitems"]')) === 1, 'subform: hide uses the page list field');
+$ok(\count($xml->xpath('//fieldset[@name="menu_groups"]//field[@name="menu_preview" and @type="Previewlinks"]')) === 1, 'preview links field');
+$ok(is_file($root . '/src/Field/AdminmenuitemsField.php') && is_file($root . '/src/Field/PreviewlinksField.php'), 'field classes exist');
+$ok(!\in_array('menu_rules', array_keys(\FG\Plugin\System\AdminCustom\Helper\Schema::fields()), true), 'menu_rules is not in the exported settings');
 
 echo $fail === 0 ? "OK: $n manifest assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

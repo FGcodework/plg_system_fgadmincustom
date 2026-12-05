@@ -1,5 +1,13 @@
 # Changelog - plg_system_fgadmincustom
 
+## 1.2.0 (2026-12-03)
+- NEW: **Menu by group** tab. Pick user groups and the pages they should not see; the pages disappear from the side menu, from the System dashboard, from the dashboard icons (Quick Icons) and from the FG Command Palette (1.0.1 or newer). Hiding a section hides everything below it; hiding a page hides the dashboard icon that leads to it, including its "add" link. A user in several groups that have rules sees a page unless every one of those groups hides it; a group without a rule changes nothing. Super Users always see everything.
+- NEW: **Preview**. A Super User can see the administrator as a member of a group sees it (buttons on the tab, a bar at the bottom ends the preview). Needs a token, changes nothing and is per session.
+- This is tidiness, not security: a hidden page can still be opened by anyone who knows its address. The tab says so; the real rights stay with Users > Groups > Permissions.
+- The rules are not part of Export / Import: group IDs differ from site to site. They are not removed when the plugin is disabled, and `?fgac=off` switches them off too.
+- The list of pages is built from the very menu the user would see (components, plugins' own entries included) and from the System dashboard; keys are the page address or, for sections, the untranslated title, so they do not change with the language.
+- Tests: key rules (what is accepted, refused, decoded), parsing (junk, limits, de-duplication), which pages a user in several groups does not see, the CSS for the icons (and that a key with a quote adds nothing), hiding of the items (`menu_show`), manifest and language keys. Checked in a real Joomla 5.4 with a browser: an Administrator group rule hides Users > Manage, Banners, the Menus section and Clear Cache in the menu, on the System dashboard, among the dashboard icons (18 to 11) and in the command palette; the Super User still sees everything; the preview starts only with a token, shows the bar and ends; `?fgac=off` shows the full menu.
+
 ## 1.1.1 (2026-12-02)
 - FIX: the "frontend link" pill in the header of the login page follows the header color. Until now it kept Atum's own blue (with a gray label) unless a brand color was set on the login page itself, so it clashed with every preset - most visibly with the light headers of Honey and Sand. It now gets the same translucent tint as in the administrator, and the glyph in its circle is dark on a light header and light on a dark one.
 - FIX: a dark header with light gray (not pure white) text, as in the Dark and Midnight presets, is recognized as dark from the header color itself, not from its text color.

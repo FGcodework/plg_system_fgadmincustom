@@ -11,13 +11,15 @@ define('_JEXEC', 1);
 require __DIR__ . '/registry_stub.php';
 
 foreach (['Helper/ColorHelper', 'Helper/MediaUrl', 'Helper/Schema', 'Helper/StyleContext', 'Helper/LegacyMapper', 'Helper/ContrastCheck', 'Helper/CustomCodeGuard', 'Helper/FooterSanitizer', 'Helper/SettingsSanitizer',
-    'Helper/ImportExport', 'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript'] as $f) {
+    'Helper/ImportExport', 'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript', 'Helper/MenuRules', 'Admin/MenuFilter'] as $f) {
     require __DIR__ . '/../src/' . $f . '.php';
 }
 
 use FG\Plugin\System\AdminCustom\Admin\CssBuilder as AdminCss;
 use FG\Plugin\System\AdminCustom\Admin\LogoReplacer as L;
+use FG\Plugin\System\AdminCustom\Admin\MenuFilter;
 use FG\Plugin\System\AdminCustom\Admin\MenuScript;
+use FG\Plugin\System\AdminCustom\Helper\MenuRules as MR;
 use FG\Plugin\System\AdminCustom\Helper\ColorHelper as C;
 use FG\Plugin\System\AdminCustom\Helper\FooterSanitizer as FS;
 use FG\Plugin\System\AdminCustom\Helper\ImportExport as IE;
@@ -369,7 +371,7 @@ $eq(BM::apply('<div class="main-brand logo"><div>unbalanced', '/a.png', '', ''),
 // ------------------------------------------------------------------- Login CssBuilder
 $eq((new LoginCss(new Registry([])))->build() !== '', true, 'login css default has base rules');
 $eq(str_contains((new LoginCss(SC::login(new Registry(['brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), true, 'login css gets the Brand color');
-// The frontend-link pill of the login header follows the header color, with or without a brand color (1.1.1)
+// The frontend-link pill of the login header follows the header color, with or without a brand color (1.2.0)
 $pill = static fn (array $p): string => (new LoginCss(SC::login(new Registry($p))))->build();
 $eq(str_contains($pill(['login_header_bg' => '#f59e0b']), 'rgba(0, 0, 0, 0.10)'), true, 'login css: a light header gets a dark translucent pill, no brand color needed');
 $eq(str_contains($pill(['login_header_bg' => '#115e59']), 'rgba(255, 255, 255, 0.16)'), true, 'login css: a dark header gets a light translucent pill');
@@ -448,7 +450,7 @@ $eq([$var($gray, 'template-quickicon-bg'), $var($gray, 'quickicon-linkadd-bg')],
 foreach (['btn-success', 'btn-danger', 'btn-warning'] as $variant) {
     $eq(preg_match('/\.' . $variant . '\s*(\{|:)/', $green), 0, 'admin css: ' . $variant . ' is Atum\'s own (a mapping onto undefined tokens leaves it without a background)');
 }
-// Card style and density (1.1.1)
+// Card style and density (1.2.0)
 $none = (new AdminCss(SC::admin(new Registry(['admin_card_style' => '', 'admin_density' => '']))))->build();
 $eq($none, '', 'look: Atum defaults emit no CSS');
 $shadow = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'shadow']))))->build();
@@ -505,6 +507,100 @@ $eq($fs('<a href="https://x.sk/a b">x</a>'), null, 'footer link: a space refused
 $eq($fs('<a href="https://x.sk/a\\b">x</a>'), null, 'footer link: a backslash refused');
 $eq($fs('<a href="https://x.sk/čšž">x</a>') !== null, true, 'footer link: UTF-8 path accepted');
 $eq($fs("<a href=\"https://x.sk/a\xc2\x85b\">x</a>"), null, 'footer link: a C1 control character (U+0085) refused');
+
+// ---- Menu by group: keys
+$eq(MR::keyFor('index.php?option=com_users&view=users', 'MOD_MENU_USERS', 'component'), 'index.php?option=com_users&view=users', 'key: the link');
+$eq(MR::keyFor('index.php?option=com_users&amp;view=users', 'x', ''), 'index.php?option=com_users&view=users', 'key: an HTML-encoded link is decoded');
+$eq(MR::keyFor('#', 'MOD_MENU_MENUS', 'container'), 'section:MOD_MENU_MENUS', 'key: a section uses its untranslated title');
+$eq(MR::keyFor('', 'MOD_MENU_MENUS', 'container'), 'section:MOD_MENU_MENUS', 'key: an empty link is a section too');
+$eq(MR::keyFor('', '', 'separator'), null, 'key: a separator has none');
+$eq(MR::keyFor('', 'Menu "x"', 'container'), null, 'key: a title with quotes has none');
+foreach (['javascript:alert(1)', 'https://evil.example/', 'index.php?a=1"]{}', "index.php?a=1\nb", 'index.php?a=<b>', "section:a'b", 'section:', 'index.php?', '', 'x', 'index.php?' . str_repeat('a', 301)] as $bad) {
+    $eq(MR::clean($bad), null, 'key refused: ' . substr(addcslashes($bad, "\n"), 0, 30));
+}
+$eq(MR::clean(['a']), null, 'key: an array is refused');
+$eq(MR::clean('index.php?option=com_categories&view=categories&extension=com_content') !== null, true, 'key: a categories link is accepted');
+$eq(MR::clean('index.php?option=com_fields&view=fields&context=com_content.article') !== null, true, 'key: a context link is accepted');
+
+// ---- Menu by group: parse
+$eq(MR::parse(null), [], 'parse: null');
+$eq(MR::parse('not json'), [], 'parse: garbage');
+$eq(MR::parse(['x']), [], 'parse: a list of scalars');
+$eq(MR::parse([['groups' => ['7'], 'hide' => []]]), [], 'parse: a rule without pages is dropped');
+$eq(MR::parse([['groups' => [], 'hide' => ['index.php?option=com_a']]]), [], 'parse: a rule without groups is dropped');
+$eq(MR::parse(['r0' => ['groups' => ['7', 7, 'x', '0', '-1', '12345678901'], 'hide' => ['index.php?option=com_a', 'index.php?option=com_a', 'javascript:1']]]),
+    [['groups' => [7], 'hide' => ['index.php?option=com_a']]], 'parse: groups and pages are cleaned and de-duplicated');
+$eq(MR::parse(json_encode(['a' => ['groups' => [3], 'hide' => ['section:X']]])), [['groups' => [3], 'hide' => ['section:X']]], 'parse: a JSON string');
+$eq(MR::parse((object) ['a' => (object) ['groups' => [3], 'hide' => ['section:X']]]), [['groups' => [3], 'hide' => ['section:X']]], 'parse: an object (as the form stores it)');
+$many = [];
+for ($i = 1; $i <= 80; $i++) {
+    $many[] = ['groups' => [$i], 'hide' => ['section:S' . $i]];
+}
+$eq(\count(MR::parse($many)), 50, 'parse: at most 50 rules');
+$keys = [];
+for ($i = 1; $i <= 500; $i++) {
+    $keys[] = 'section:K' . $i;
+}
+$eq(\count(MR::parse([['groups' => [1], 'hide' => $keys]])[0]['hide']), 400, 'parse: at most 400 pages per rule');
+
+// ---- Menu by group: which pages a user does not see
+$rules = MR::parse([
+    ['groups' => [6], 'hide' => ['section:A', 'section:B']],
+    ['groups' => [6], 'hide' => ['section:C']],
+    ['groups' => [7], 'hide' => ['section:B', 'section:D']],
+]);
+$eq(MR::hiddenFor($rules, [2]), [], 'hidden: no group with a rule -> nothing hidden');
+$eq(MR::hiddenFor($rules, []), [], 'hidden: no groups -> nothing hidden');
+$h = MR::hiddenFor($rules, [6]);
+sort($h);
+$eq($h, ['section:A', 'section:B', 'section:C'], 'hidden: several rows of one group add up');
+$h = MR::hiddenFor($rules, [2, 6]);
+sort($h);
+$eq($h, ['section:A', 'section:B', 'section:C'], 'hidden: a group without a rule does not undo the rules');
+$eq(MR::hiddenFor($rules, [6, 7]), ['section:B'], 'hidden: of two groups with rules only the pages both hide');
+$eq(MR::hiddenFor([], [6]), [], 'hidden: no rules');
+
+// ---- Menu by group: dashboard icons
+$eq(MR::quickIconCss([]), '', 'quick icons: nothing hidden, no CSS');
+$eq(MR::quickIconCss(['section:X']), '', 'quick icons: a section has no icon');
+$css = MR::quickIconCss(['index.php?option=com_users&view=users']);
+$eq(str_contains($css, 'li.quickicon-single:has('), true, 'quick icons: single icons');
+$eq(str_contains($css, 'li.quickicon-group:has(.quickicon '), true, 'quick icons: group icons');
+$eq(str_contains($css, 'li.quickicon-linkadd:has('), true, 'quick icons: the "add" link');
+$eq(str_contains($css, 'a[href$="option=com_users&view=users"]'), true, 'quick icons: exact end of the address');
+$eq(str_contains($css, 'a[href*="option=com_users&view=users&"]'), true, 'quick icons: followed by more parameters');
+$eq(str_contains($css, 'display:none !important') || str_contains($css, 'display: none !important'), true, 'quick icons: hidden');
+$eq(str_contains($css, '</style') || str_contains($css, "\n\n\n"), false, 'quick icons: nothing that could break out of a style element');
+$eq(MR::quickIconCss(['index.php?option=com_a"]{}']), '', 'quick icons: a key with a quote adds nothing');
+
+// ---- Menu by group: hiding items
+$mk = static function (string $link, string $title, string $type = 'component') {
+    return new class ($link, $title, $type) {
+        public Registry $p;
+
+        public function __construct(public string $link, public string $title, public string $type)
+        {
+            $this->p = new Registry();
+        }
+
+        public function getParams(): Registry
+        {
+            return $this->p;
+        }
+    };
+};
+$a = $mk('index.php?option=com_a', 'A');
+$b = $mk('index.php?option=com_b', 'B');
+$c = $mk('#', 'MOD_MENU_C', 'container');
+$d = $mk('', '', 'separator');
+$eq(MenuFilter::hide([$a, $b, $c, $d], ['index.php?option=com_b', 'section:MOD_MENU_C']), 2, 'filter: two items hidden');
+$eq([(int) $a->p->get('menu_show', 1), (int) $b->p->get('menu_show', 1), (int) $c->p->get('menu_show', 1), (int) $d->p->get('menu_show', 1)], [1, 0, 0, 1], 'filter: only the chosen ones get menu_show = 0');
+$eq(MenuFilter::hide([$a], []), 0, 'filter: nothing to hide');
+$eq(MenuFilter::hide([new stdClass(), 'x', null], ['index.php?option=com_a']), 0, 'filter: foreign objects are skipped');
+MenuFilter::$suspended = true;
+$e = $mk('index.php?option=com_e', 'E');
+$eq(MenuFilter::hide([$e], ['index.php?option=com_e']), 0, 'filter: suspended (settings form) hides nothing');
+MenuFilter::$suspended = false;
 
 echo $fail === 0 ? "OK: $n unit assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

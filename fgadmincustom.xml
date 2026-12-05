@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026. GNU GPL v2 or later.</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.1.1</version>
+    <version>1.2.0</version>
     <description>PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION</description>
     <namespace path="src">FG\Plugin\System\AdminCustom</namespace>
     <scriptfile>script.php</scriptfile>
@@ -95,6 +95,20 @@
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
+            </fieldset>
+            <fieldset name="menu_groups" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_MENUGROUPS" addfieldprefix="FG\Plugin\System\AdminCustom\Field">
+                <field name="menu_note" type="note" label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_NOTE_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_NOTE_DESC" class="alert alert-warning" />
+                <field name="menu_rules" type="subform" multiple="true" min="0" max="50"
+                    label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_DESC"
+                    layout="joomla.form.field.subform.repeatable-table" buttons="add,remove">
+                    <form>
+                        <field name="groups" type="usergrouplist" multiple="true" layout="joomla.form.field.list-fancy-select"
+                            label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_GROUPS_LABEL" />
+                        <field name="hide" type="Adminmenuitems" multiple="true" layout="joomla.form.field.list-fancy-select"
+                            label="PLG_SYSTEM_FGADMINCUSTOM_MENURULES_HIDE_LABEL" />
+                    </form>
+                </field>
+                <field name="menu_preview" type="Previewlinks" label="PLG_SYSTEM_FGADMINCUSTOM_PREVIEW_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_PREVIEW_DESC" />
             </fieldset>
             <fieldset name="login_logo" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_FIELDSET_LOGO">
                 <field name="login_enabled" type="radio" label="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_ENABLED_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_LOGIN_ENABLED_DESC" layout="joomla.form.field.radio.switcher" default="1">

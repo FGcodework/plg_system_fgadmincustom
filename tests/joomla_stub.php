@@ -124,6 +124,36 @@ namespace Joomla\CMS\Language {
     }
 }
 
+namespace Joomla\CMS\Access {
+    class Access
+    {
+        /** @var int[] */
+        public static array $groups = [2];
+
+        public static function getGroupsByUser(int $userId, bool $recursive = true): array
+        {
+            return self::$groups;
+        }
+    }
+}
+
+namespace Joomla\CMS\Session {
+    class Session
+    {
+        public static bool $valid = true;
+
+        public static function checkToken(string $method = 'post'): bool
+        {
+            return self::$valid;
+        }
+
+        public static function getFormToken(): string
+        {
+            return 'tok';
+        }
+    }
+}
+
 namespace Joomla\CMS\Log {
     class Log
     {

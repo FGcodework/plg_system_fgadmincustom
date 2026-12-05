@@ -16,7 +16,7 @@ require __DIR__ . '/app_stub.php';
 require __DIR__ . '/guard_stub.php';
 
 foreach (['Helper/ColorHelper', 'Helper/MediaUrl', 'Helper/Schema', 'Helper/StyleContext', 'Helper/LegacyMapper', 'Helper/ContrastCheck', 'Helper/CustomCodeGuard', 'Helper/FooterSanitizer', 'Helper/SettingsSanitizer', 'Helper/ImportExport',
-    'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript', 'Extension/AdminCustom'] as $f) {
+    'Login/BodyModifier', 'Helper/ThemePresets', 'Login/CssBuilder', 'Admin/CssBuilder', 'Admin/LogoReplacer', 'Admin/MenuScript', 'Helper/MenuRules', 'Admin/MenuFilter', 'Extension/AdminCustom'] as $f) {
     require __DIR__ . '/../src/' . $f . '.php';
 }
 
@@ -62,7 +62,7 @@ $adminHtml = '<header id="header"><div class="logo"><img src="a.svg" class="logo
 $params    = ['brand_color' => '#8b5a2b', 'login_logo' => 'images/login.png', 'admin_logo' => 'images/admin.png', 'admin_menu_open_first' => '1'];
 
 // --------------------------------------------------------------- subscriptions
-$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
+$eq(array_keys(AdminCustom::getSubscribedEvents()), ['onAfterDispatch', 'onPreprocessMenuItems', 'onBeforeCompileHead', 'onAfterRender', 'onContentPrepareForm', 'onExtensionBeforeSave'], 'subscribed events');
 
 // ---------------------------------------------------------------- login page
 $app = new FakeApp('administrator', true, ['option' => 'com_login'], 'atum', $loginHtml);
@@ -513,6 +513,112 @@ $app->superUser = false;
 $t = $row($evil);
 $plugin($app, [])->guardCustomCode($saveEvent($t));
 $eq(json_decode($t->params, true)['login_custom_js'], 'safe()', 'custom code save: a user without the right is restricted whoever they are');
+
+// ---------------------------------------------------------- menu by group
+$mkItem = static function (string $link, string $title = 'T', string $type = 'component') {
+    return new class ($link, $title, $type) {
+        public Registry $p;
+
+        public function __construct(public string $link, public string $title, public string $type)
+        {
+            $this->p = new Registry();
+        }
+
+        public function getParams(): Registry
+        {
+            return $this->p;
+        }
+    };
+};
+$menuRules = ['menu_rules' => ['r0' => ['groups' => ['7'], 'hide' => ['index.php?option=com_users&view=users', 'section:MOD_MENU_MENUS']]]];
+$shown = static function (array $items): array {
+    return array_map(static fn ($i) => (int) $i->p->get('menu_show', 1), $items);
+};
+$filter = static function (FakeApp $app, string $context = 'com_menus.administrator.module', array $params = []) use ($plugin, $mkItem, $menuRules, $shown, $run) {
+    $items = [$mkItem('index.php?option=com_users&view=users'), $mkItem('index.php?option=com_content&view=articles'), $mkItem('#', 'MOD_MENU_MENUS', 'container')];
+    $p     = $plugin($app, $params + $menuRules + ['admin_enabled' => '0']);
+    $p->announce(new Event('onAfterDispatch'));
+    $p->filterMenu(new Event('onPreprocessMenuItems', ['context' => $context, 'subject' => $items, 'params' => null, 'enabled' => false]));
+
+    return $shown($items);
+};
+use Joomla\CMS\Access\Access;
+use Joomla\CMS\Session\Session;
+
+Access::$groups = [7];
+$app = new FakeApp('administrator', false, ['option' => 'com_content'], 'atum', $adminHtml);
+$app->superUser = false;
+$eq($filter($app), [0, 1, 0], 'menu: a member of the group does not see the hidden pages and sections');
+$eq($filter($app, 'administrator.module.mod_submenu'), [0, 1, 0], 'menu: the System dashboard is filtered too');
+$eq($filter($app, 'something.else'), [1, 1, 1], 'menu: other contexts are left alone');
+Access::$groups = [2];
+$eq($filter($app), [1, 1, 1], 'menu: a user of a group without a rule sees everything');
+Access::$groups = [2, 7];
+$eq($filter($app), [0, 1, 0], 'menu: an extra group without a rule does not undo the rule');
+Access::$groups = [7];
+
+$app            = new FakeApp('administrator', false, ['option' => 'com_content'], 'atum', $adminHtml);
+$app->superUser = true;
+$eq($filter($app), [1, 1, 1], 'menu: a Super User sees everything');
+
+$app            = new FakeApp('administrator', true, ['option' => 'com_login'], 'atum', $loginHtml);
+$app->superUser = false;
+$eq($filter($app), [1, 1, 1], 'menu: a guest (login page) is not filtered');
+
+$app            = new FakeApp('administrator', false, ['option' => 'com_content', 'fgac' => 'off'], 'atum', $adminHtml);
+$app->superUser = false;
+$eq($filter($app), [1, 1, 1], 'menu: safe mode (?fgac=off) shows everything');
+
+$app            = new FakeApp('administrator', false, ['option' => 'com_content'], 'atum', $adminHtml);
+$app->superUser = false;
+$eq($filter($app, 'com_menus.administrator.module', ['menu_rules' => 'junk']), [1, 1, 1], 'menu: broken settings hide nothing');
+
+// the dashboard icons are hidden by CSS, also when the look of the administrator is switched off
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel'], 'atum', $adminHtml);
+$app->superUser = false;
+$p              = $plugin($app, $menuRules + ['admin_enabled' => '0']);
+$run($p);
+$eq(array_keys($app->doc->wa->styles), ['plg.system.fgadmincustom.menurules'], 'icons: only the menu rules style, with the look switched off');
+$eq(str_contains($app->doc->wa->styles['plg.system.fgadmincustom.menurules'], 'option=com_users&view=users'), true, 'icons: the hidden page is in the CSS');
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel'], 'atum', $adminHtml);
+$app->superUser = true;
+$run($plugin($app, $menuRules + ['admin_enabled' => '0']));
+$eq($app->doc->wa->styles, [], 'icons: a Super User gets no CSS');
+
+// preview: only a Super User, only with a token
+$previewState = 'plg_system_fgadmincustom.preview';
+$app            = new FakeApp('administrator', false, ['option' => 'com_cpanel', 'fgac_preview' => '7'], 'atum', $adminHtml);
+$app->superUser = true;
+Session::$valid = true;
+$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$eq($app->state[$previewState] ?? null, 7, 'preview: a Super User with a token starts it');
+$app->query = ['option' => 'com_cpanel', 'fgac_preview' => '0'];
+$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$eq($app->state[$previewState] ?? null, 0, 'preview: 0 ends it');
+$app->state = [];
+$app->query = ['option' => 'com_cpanel', 'fgac_preview' => '7'];
+Session::$valid = false;
+$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$eq($app->state[$previewState] ?? null, null, 'preview: without a valid token nothing happens');
+Session::$valid = true;
+$app->superUser = false;
+$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$eq($app->state[$previewState] ?? null, null, 'preview: a user who is not a Super User cannot start it');
+$app->query = ['option' => 'com_cpanel', 'fgac_preview' => '-3'];
+$app->superUser = true;
+$plugin($app, $menuRules)->announce(new Event('onAfterDispatch'));
+$eq($app->state[$previewState] ?? null, 0, 'preview: a negative group counts as none');
+
+// a Super User in a preview sees what the group sees
+$app            = new FakeApp('administrator', false, ['option' => 'com_content'], 'atum', $adminHtml);
+$app->superUser = true;
+$app->state[$previewState] = 7;
+$eq($filter($app), [0, 1, 0], 'preview: the Super User sees the menu of the group');
+$app            = new FakeApp('administrator', false, ['option' => 'com_content'], 'atum', $adminHtml);
+$app->superUser = false;
+$app->state[$previewState] = 7;
+Access::$groups = [2];
+$eq($filter($app), [1, 1, 1], 'preview: a stored preview does nothing for a user who is not a Super User');
 
 echo $fail === 0 ? "OK: $n extension assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

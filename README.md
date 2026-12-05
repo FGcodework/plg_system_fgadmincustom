@@ -31,6 +31,7 @@ independent of, FG Admin Login Customizer and FG Admin Page Customizer.
 - **Twelve built-in color presets for the login page and the administrator together** (Default / Dark / Corporate Blue / Green / Orange / Minimal / Lagoon / Midnight / Raspberry / Plum / Honey / Sand): one choice sets the login colors and the administrator's brand color, header, sidebar and card radius; the lighter and darker shades (hover colors, page background, secondary buttons) are worked out from the brand color
 - **Logged-in administrator**: header color, sidebar color (or "follow the header"), page background, expanded and collapsed header logo, optional "open the first menu entry" behavior
 - **Card style and density** (administrator): cards as in Atum, with a soft shadow or with a thin outline; a compact spacing of tables, forms, cards and the sidebar menu
+- **Menu by group**: hide admin menu pages, System dashboard entries and dashboard icons from chosen user groups (tidiness, not security), with a preview as a member of the group
 - **Separate switches** for the login page and the logged-in administrator
 - **Recovery switch** `?fgac=off` (see below) and isolated error handling: a failure in one part is logged and never breaks the other or the login form
 - **Export / Import** as JSON; also reads the Export JSON of the two old plugins
@@ -73,6 +74,7 @@ one. If you do, nothing breaks (both add their styles, which look the same after
 | **Behavior** | "Open the first menu entry" behavior of the logged-in administrator. |
 | **Login: Logo & Layout** | Switch for the login page, logo (+ dark mode), width/height/fit, template logo/sidebar/chrome visibility, footer text, "Forgot your login details?" link. |
 | **Theme Preset (login + administrator)** | One of six color presets in one go: the colors of the login page, and the administrator's brand color, header, sidebar and card radius (colors and radius only; logos, footer, switches and custom code are left alone). Colors you set by hand in those fields are replaced, so export first if you want to keep them. "Default" hands everything back to Atum. Pick → Save → review → Save again. |
+| **Menu by group** | Rows of "these groups do not see these pages". Several groups with rules: a page is hidden only when every one of the user's groups that has a rule hides it. Super Users see everything. The buttons at the bottom show the administrator as a member of a group sees it (saved rules). The rules are not exported (group IDs differ per site). Tidiness only: a hidden page still opens by its address, so set the real rights in Users > Groups > Permissions. |
 | **Login: Background** | Type, colors, gradient angle, image overlay. |
 | **Login: Card & colors** | "Use Brand settings", the login page's own overrides of the Brand values, card and button colors, link color. |
 | **Login: Header bar** | Header colors, language switcher, frontend-link button. |

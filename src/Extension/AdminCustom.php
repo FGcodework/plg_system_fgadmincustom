@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.1.1
+ * @version     1.2.0
  * @license     GNU General Public License version 2 or later
  *
  * Visual customization of the Joomla administrator (Atum template, Joomla 5/6)
@@ -21,6 +21,7 @@ namespace FG\Plugin\System\AdminCustom\Extension;
 
 use FG\Plugin\System\AdminCustom\Admin\CssBuilder as AdminCssBuilder;
 use FG\Plugin\System\AdminCustom\Admin\LogoReplacer;
+use FG\Plugin\System\AdminCustom\Admin\MenuFilter;
 use FG\Plugin\System\AdminCustom\Admin\MenuScript;
 use FG\Plugin\System\AdminCustom\Helper\ContrastCheck;
 use FG\Plugin\System\AdminCustom\Helper\CustomCodeGuard;
@@ -28,6 +29,7 @@ use FG\Plugin\System\AdminCustom\Helper\FooterSanitizer;
 use FG\Plugin\System\AdminCustom\Helper\ImportExport;
 use FG\Plugin\System\AdminCustom\Helper\LegacyMapper;
 use FG\Plugin\System\AdminCustom\Helper\MediaUrl;
+use FG\Plugin\System\AdminCustom\Helper\MenuRules;
 use FG\Plugin\System\AdminCustom\Helper\Schema;
 use FG\Plugin\System\AdminCustom\Helper\SettingsSanitizer;
 use FG\Plugin\System\AdminCustom\Helper\StyleContext;
@@ -42,6 +44,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Session\Session;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Joomla\Event\Event;
@@ -52,7 +55,7 @@ use Joomla\Event\SubscriberInterface;
 final class AdminCustom extends CMSPlugin implements SubscriberInterface
 {
     /** Shown in the generated CSS comment. */
-    public const VERSION = '1.1.1';
+    public const VERSION = '1.2.0';
 
     /** Value of the "schema" marker in the settings export. */
     public const EXPORT_SCHEMA = 'fgadmincustom/1';
@@ -82,6 +85,7 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     {
         return [
             'onAfterDispatch'      => 'announce',
+            'onPreprocessMenuItems' => 'filterMenu',
             'onBeforeCompileHead'  => 'injectAssets',
             'onAfterRender'        => 'modifyBody',
             'onContentPrepareForm' => 'prepareAdminForm',
@@ -194,6 +198,166 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     }
 
     // ----------------------------------------------------------------------
+    // Menu by user group
+    // ----------------------------------------------------------------------
+
+    private const PREVIEW_STATE = 'plg_system_fgadmincustom.preview';
+
+    /** @var string[]|null pages hidden for the current user, worked out once per request */
+    private ?array $hiddenPages = null;
+
+    /**
+     * The group whose menu a Super User is looking at (0 = none). Only a Super User may preview.
+     */
+    private function previewGroup(): int
+    {
+        $app  = $this->getApplication();
+        $user = $app->getIdentity();
+
+        if ($user === null || $user->guest || !$user->authorise('core.admin')) {
+            return 0;
+        }
+
+        return (int) $app->getUserState(self::PREVIEW_STATE, 0);
+    }
+
+    /**
+     * ?fgac_preview=<group id>&<token>=1 starts the preview, ?fgac_preview=0 ends it.
+     */
+    private function handlePreviewRequest(): void
+    {
+        $app   = $this->getApplication();
+        $input = $app->getInput();
+
+        if (!$app->isClient('administrator') || !$input->exists('fgac_preview')) {
+            return;
+        }
+
+        $user = $app->getIdentity();
+
+        if ($user === null || $user->guest || !$user->authorise('core.admin') || !Session::checkToken('get')) {
+            return;
+        }
+
+        $group = $input->getInt('fgac_preview', 0);
+        $app->setUserState(self::PREVIEW_STATE, max(0, $group));
+        $this->hiddenPages = null;
+    }
+
+    /**
+     * Pages hidden from the current user by the rules of the settings. A Super User sees everything
+     * (unless previewing a group), safe mode (?fgac=off) switches the rules off too.
+     *
+     * @return string[]
+     */
+    private function hiddenForUser(): array
+    {
+        if ($this->hiddenPages !== null) {
+            return $this->hiddenPages;
+        }
+
+        $this->hiddenPages = [];
+        $app               = $this->getApplication();
+
+        try {
+            $user = $app instanceof CMSApplicationInterface && $app->isClient('administrator') ? $app->getIdentity() : null;
+
+            if ($user === null || $user->guest || (int) $app->getUserState(self::SAFE_STATE, 0) === 1) {
+                return $this->hiddenPages;
+            }
+
+            $rules = MenuRules::parse($this->params->get('menu_rules'));
+
+            if ($rules === []) {
+                return $this->hiddenPages;
+            }
+
+            $preview = $this->previewGroup();
+
+            if ($preview > 0) {
+                $groups = [$preview];
+            } elseif ($user->authorise('core.admin')) {
+                return $this->hiddenPages;
+            } else {
+                $groups = array_map('intval', \Joomla\CMS\Access\Access::getGroupsByUser((int) $user->id, false));
+            }
+
+            $this->hiddenPages = MenuRules::hiddenFor($rules, $groups);
+        } catch (\Throwable $e) {
+            $this->fail($e);
+        }
+
+        return $this->hiddenPages;
+    }
+
+    /**
+     * Joomla asks the plugins about the items of each level of the administrator menu; the pages the
+     * user's group must not see get Joomla's own "do not show in menu" switch.
+     */
+    public function filterMenu(Event $event): void
+    {
+        try {
+            if (!\in_array((string) $event->getArgument('context', ''), ['com_menus.administrator.module', 'administrator.module.mod_submenu'], true)) {
+                return;
+            }
+
+            $hidden = $this->hiddenForUser();
+
+            if ($hidden !== []) {
+                MenuFilter::hide((array) $event->getArgument('subject', []), $hidden);
+            }
+        } catch (\Throwable $e) {
+            $this->fail($e);
+        }
+    }
+
+    /**
+     * Hides the dashboard icons of the hidden pages and adds the preview bar.
+     */
+    private function injectMenuRules(HtmlDocument $doc): void
+    {
+        $hidden = $this->hiddenForUser();
+        $css    = MenuRules::quickIconCss($hidden);
+
+        if ($css !== '') {
+            $doc->getWebAssetManager()->addInlineStyle(
+                '/* FG Admin Customizer ' . self::VERSION . " - menu by group */\n" . self::styleSafe($css),
+                ['name' => 'plg.system.fgadmincustom.menurules']
+            );
+        }
+    }
+
+    /**
+     * The bar that tells a Super User he is looking at the menu of a group, with the way back.
+     */
+    private function previewBar(string $body): string
+    {
+        $group = $this->previewGroup();
+
+        if ($group <= 0 || !preg_match('/<body\b[^>]*>/i', $body, $m, PREG_OFFSET_CAPTURE)) {
+            return $body;
+        }
+
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName('title'))
+            ->from($db->quoteName('#__usergroups'))
+            ->where($db->quoteName('id') . ' = :id')
+            ->bind(':id', $group, ParameterType::INTEGER);
+        $title = (string) $db->setQuery($query)->loadResult();
+
+        $this->loadLanguage();
+        $exit = 'index.php?fgac_preview=0&amp;' . Session::getFormToken() . '=1';
+        $bar  = '<div style="position:fixed;z-index:99999;bottom:0;left:0;right:0;padding:.5rem 1rem;background:#b45309;color:#fff;text-align:center;font:600 14px/1.4 sans-serif">'
+            . htmlspecialchars(Text::sprintf('PLG_SYSTEM_FGADMINCUSTOM_PREVIEW_BAR', $title !== '' ? $title : (string) $group), ENT_QUOTES, 'UTF-8')
+            . ' <a href="' . $exit . '" style="color:#fff;text-decoration:underline;margin-inline-start:.75rem">'
+            . htmlspecialchars(Text::_('PLG_SYSTEM_FGADMINCUSTOM_PREVIEW_EXIT'), ENT_QUOTES, 'UTF-8') . '</a></div>';
+        $at = $m[0][1] + \strlen($m[0][0]);
+
+        return substr($body, 0, $at) . $bar . substr($body, $at);
+    }
+
+    // ----------------------------------------------------------------------
     // Page output
     // ----------------------------------------------------------------------
 
@@ -206,6 +370,8 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     public function announce(Event $event): void
     {
         try {
+            $this->handlePreviewRequest();
+
             if ($this->context() !== self::CONTEXT_ADMIN) {
                 return;
             }
@@ -231,6 +397,10 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
             }
 
             $doc = $this->getApplication()->getDocument();
+
+            if ($doc instanceof HtmlDocument && $context === self::CONTEXT_ADMIN) {
+                $this->injectMenuRules($doc);
+            }
 
             if (!$doc instanceof HtmlDocument || !$this->isActive($context)) {
                 return;
@@ -348,6 +518,12 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
     {
         try {
             $context = $this->context();
+
+            if ($context === self::CONTEXT_ADMIN && $this->previewGroup() > 0) {
+                $app  = $this->getApplication();
+                $with = $this->previewBar((string) $app->getBody());
+                $app->setBody($with);
+            }
 
             if ($context === null || !$this->isActive($context)) {
                 return;
