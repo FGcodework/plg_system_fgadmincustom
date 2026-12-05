@@ -105,7 +105,7 @@ foreach (['en-GB', 'sk-SK'] as $tag) {
 }
 
 // Manifest fields <-> importable settings.
-$actions = ['menu_note', 'menu_rules', 'groups', 'hide', 'menu_preview', 'support_note', 'export_json', 'import_json', 'theme_preset', 'login_custom_js', 'login_custom_css'];
+$actions = ['theme_preset_status', 'theme_preset_applied', 'menu_note', 'menu_rules', 'groups', 'hide', 'menu_preview', 'support_note', 'export_json', 'import_json', 'theme_preset', 'login_custom_js', 'login_custom_css'];
 
 foreach (Schema::fields() as $key => $spec) {
     $ok(isset($names[$key]), "schema key $key has a manifest field");
@@ -139,7 +139,7 @@ foreach ($names as $name => $field) {
     }
 }
 
-$ok((string) $xml->version === '1.4.0', 'version 1.4.0');
+$ok((string) $xml->version === '1.4.2', 'version 1.4.2');
 $ok((string) $xml->scriptfile === 'script.php' && is_file($root . '/script.php'), 'script file present');
 
 // Every number range in the form is the range the schema validates an import with, and the one the
@@ -222,6 +222,15 @@ $ok(\count($xml->xpath('//field[@name="menu_rules"]//field[@name="hide" and @typ
 $ok(\count($xml->xpath('//fieldset[@name="menu_groups"]//field[@name="menu_preview" and @type="Previewlinks"]')) === 1, 'preview links field');
 $ok(is_file($root . '/src/Field/AdminmenuitemsField.php') && is_file($root . '/src/Field/PreviewlinksField.php'), 'field classes exist');
 $ok(!\in_array('menu_rules', array_keys(\FG\Plugin\System\AdminCustom\Helper\Schema::fields()), true), 'menu_rules is not in the exported settings');
+
+// ---- the form defaults the presets rely on
+foreach (\FG\Plugin\System\AdminCustom\Helper\ThemePresets::FORM_DEFAULTS as $fname => $fdefault) {
+    $fx = $xml->xpath('//field[@name="' . $fname . '"]');
+    $ok(isset($fx[0]) && strtolower((string) $fx[0]['default']) === strtolower($fdefault), "ThemePresets::FORM_DEFAULTS $fname agrees with the manifest default");
+}
+foreach ($xml->xpath('//field[@type="color"][@default]') as $cf) {
+    $ok(isset(\FG\Plugin\System\AdminCustom\Helper\ThemePresets::FORM_DEFAULTS[(string) $cf['name']]), 'color field with a default is listed in FORM_DEFAULTS: ' . $cf['name']);
+}
 
 echo $fail === 0 ? "OK: $n manifest assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

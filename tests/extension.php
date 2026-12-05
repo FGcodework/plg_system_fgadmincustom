@@ -722,5 +722,21 @@ $app->state = [];
 \Joomla\CMS\Plugin\PluginHelper::$plugin = null;
 $eq($icons($app), [], 'icon: nothing when the plugin id is unknown');
 
+// the preset that was applied is remembered (for the status line), and is not exported
+$app  = $formApp();
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'lagoon']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq($data->params['theme_preset_applied'] ?? null, 'lagoon', 'preset: the applied preset is remembered');
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => '', 'theme_preset_applied' => 'lagoon', 'brand_color' => '#123456']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq($data->params['theme_preset_applied'] ?? null, 'lagoon', 'preset: later saves keep the remembered preset');
+$eq(array_key_exists('theme_preset_applied', json_decode($data->params['export_json'], true)), false, 'preset: the remembered preset is not exported');
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'nope', 'theme_preset_applied' => 'lagoon']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq($data->params['theme_preset_applied'] ?? null, 'lagoon', 'preset: an unknown name does not replace the remembered one');
+$data = (object) ['element' => 'fgadmincustom', 'folder' => 'system', 'params' => ['theme_preset' => 'reset', 'theme_preset_applied' => 'lagoon']];
+$plugin($app, [])->prepareAdminForm($form($data));
+$eq($data->params['theme_preset_applied'] ?? null, 'reset', 'preset: Default is remembered too');
+
 echo $fail === 0 ? "OK: $n extension assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

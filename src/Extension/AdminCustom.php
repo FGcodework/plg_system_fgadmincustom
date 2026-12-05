@@ -2,7 +2,7 @@
 
 /**
  * @package     plg_system_fgadmincustom
- * @version     1.4.0
+ * @version     1.4.2
  * @license     GNU General Public License version 2 or later
  *
  * Visual customization of the Joomla administrator (Atum template, Joomla 5/6)
@@ -55,7 +55,7 @@ use Joomla\Event\SubscriberInterface;
 final class AdminCustom extends CMSPlugin implements SubscriberInterface
 {
     /** Shown in the generated CSS comment. */
-    public const VERSION = '1.4.0';
+    public const VERSION = '1.4.2';
 
     /** Value of the "schema" marker in the settings export. */
     public const EXPORT_SCHEMA = 'fgadmincustom/1';
@@ -777,7 +777,7 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
         // Export: always reflect the currently stored settings.
         // ------------------------------------------------------------------
         $exportable = $params;
-        unset($exportable['export_json'], $exportable['import_json'], $exportable['theme_preset'], $exportable['login_theme_preset']);
+        unset($exportable['export_json'], $exportable['import_json'], $exportable['theme_preset'], $exportable['theme_preset_applied'], $exportable['login_theme_preset']);
         ksort($exportable);
 
         $updates = [
@@ -800,6 +800,7 @@ final class AdminCustom extends CMSPlugin implements SubscriberInterface
                     $updates[$key] = $value;
                 }
 
+                $updates['theme_preset_applied'] = $preset;
                 $app->enqueueMessage(Text::_('PLG_SYSTEM_FGADMINCUSTOM_PRESET_APPLIED'), 'message');
             }
 

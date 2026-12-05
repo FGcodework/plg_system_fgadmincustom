@@ -24,6 +24,17 @@ final class ThemePresets
      *
      * @return array<string, array<string, mixed>>
      */
+    /**
+     * Fields whose manifest has a default color: what the form stores when a preset leaves them empty
+     * (the manifest test checks that this list agrees with the manifest).
+     */
+    public const FORM_DEFAULTS = [
+        'login_bg_color'   => '#1c3d5c',
+        'login_grad_start' => '#1c3d5c',
+        'login_grad_end'   => '#0e1e2e',
+        'login_bg_overlay' => '#000000',
+    ];
+
     public static function all(): array
     {
         $empty = [
@@ -164,5 +175,36 @@ final class ThemePresets
         }
 
         return $out + $admin[$name];
+    }
+
+    /**
+     * The settings that no longer have the value the preset gave them (changed by hand after the
+     * preset was applied). An unknown preset has no differences to report: it returns null.
+     *
+     * @param array<string, mixed> $stored the stored settings
+     *
+     * @return string[]|null names of the settings, in the order of the preset
+     */
+    public static function differences(string $name, array $stored): ?array
+    {
+        $values = self::params($name);
+
+        if ($values === null) {
+            return null;
+        }
+
+        $norm = static fn ($v): string => strtolower(trim(\is_scalar($v) ? (string) $v : ''));
+        $out  = [];
+
+        foreach ($values as $key => $value) {
+            // A preset leaves some colors empty; the form then shows (and saves) the field's own default.
+            $given = $norm($stored[$key] ?? '');
+
+            if ($given !== $norm($value) && !($norm($value) === '' && $given === $norm(self::FORM_DEFAULTS[$key] ?? ''))) {
+                $out[] = $key;
+            }
+        }
+
+        return $out;
     }
 }

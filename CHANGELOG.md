@@ -1,5 +1,15 @@
 # Changelog - plg_system_fgadmincustom
 
+## 1.4.2 (2026-12-03)
+- FIX: the "Current preset" line is worked out from what the form shows, not from the stored settings, so it is right on the page that appears right after picking a preset and clicking Save (the preset is then in the fields, not yet stored). Before, it said "No preset" until the second Save.
+- FIX: a color that a preset leaves empty and the form fills with its own default (login background color, gradient start and end, overlay color) was counted as "changed by hand". It no longer is; the manifest test checks the list of these defaults against the manifest.
+- Tests: an empty preset color stored as the form default, another value in its place, Default changed by a color, and the manifest defaults.
+
+## 1.4.1 (2026-12-03)
+- NEW: the Theme Preset tab shows **which preset was applied last** and whether it has been changed by hand since ("Lagoon - unchanged", or "Lagoon - 3 values changed by hand" with the names of the settings). The list below it still reads "Select a preset", as before: it is an action, not a stored choice. To go back to the values of the preset, pick it again and Save.
+- The name of the last preset is kept in a hidden setting (`theme_preset_applied`); it is not part of Export / Import. Sites updating from an earlier version show "No preset has been applied" until a preset is applied again, because the old versions did not record it.
+- Tests: the differences against a preset (changed, missing, case of colors, unknown preset, every preset matches itself) and that the applied preset is remembered, kept by later saves, kept when an unknown name is posted, and not exported.
+
 ## 1.4.0 (2026-12-03)
 - NEW: an icon **FG Admin Customizer** in the "3rd Party" panel of the Home Dashboard, leading to the settings of the plugin. Only Super Users see it (the icon asks for `core.admin`, and the plugin checks it too); it is not shown in a preview of a group. Switch: Administrator tab > "Dashboard icon" (on by default; also part of Export / Import).
 - The icon is not stored anywhere (no module, no database row): the plugin offers it through Joomla's `onGetIcons` event each time the dashboard is built. So an update has nothing to migrate or duplicate, it appears together with the plugin and goes with it when the plugin is disabled or uninstalled. A site that updates from an earlier version gets it at once, as the switch is on unless it was saved as off.

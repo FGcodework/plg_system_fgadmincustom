@@ -371,7 +371,7 @@ $eq(BM::apply('<div class="main-brand logo"><div>unbalanced', '/a.png', '', ''),
 // ------------------------------------------------------------------- Login CssBuilder
 $eq((new LoginCss(new Registry([])))->build() !== '', true, 'login css default has base rules');
 $eq(str_contains((new LoginCss(SC::login(new Registry(['brand_color' => '#8b5a2b']))))->build(), '#8b5a2b'), true, 'login css gets the Brand color');
-// The frontend-link pill of the login header follows the header color, with or without a brand color (1.4.0)
+// The frontend-link pill of the login header follows the header color, with or without a brand color (1.4.2)
 $pill = static fn (array $p): string => (new LoginCss(SC::login(new Registry($p))))->build();
 $eq(str_contains($pill(['login_header_bg' => '#f59e0b']), 'rgba(0, 0, 0, 0.10)'), true, 'login css: a light header gets a dark translucent pill, no brand color needed');
 $eq(str_contains($pill(['login_header_bg' => '#115e59']), 'rgba(255, 255, 255, 0.16)'), true, 'login css: a dark header gets a light translucent pill');
@@ -450,7 +450,7 @@ $eq([$var($gray, 'template-quickicon-bg'), $var($gray, 'quickicon-linkadd-bg')],
 foreach (['btn-success', 'btn-danger', 'btn-warning'] as $variant) {
     $eq(preg_match('/\.' . $variant . '\s*(\{|:)/', $green), 0, 'admin css: ' . $variant . ' is Atum\'s own (a mapping onto undefined tokens leaves it without a background)');
 }
-// Card style and density (1.4.0)
+// Card style and density (1.4.2)
 $none = (new AdminCss(SC::admin(new Registry(['admin_card_style' => '', 'admin_density' => '']))))->build();
 $eq($none, '', 'look: Atum defaults emit no CSS');
 $shadow = (new AdminCss(SC::admin(new Registry(['admin_card_style' => 'shadow']))))->build();
@@ -626,6 +626,35 @@ $eq(MR::previewExitUrl(258, 'abc123'), 'index.php?option=com_plugins&task=plugin
 $eq(MR::previewExitUrl(0, 'abc123'), 'index.php?fgac_preview=0&abc123=1', 'exit: no plugin id, the start page');
 $eq(MR::previewExitUrl(-5, 'abc123'), 'index.php?fgac_preview=0&abc123=1', 'exit: a negative id is not used');
 $eq(MR::previewExitUrl(258, 'a"b&c'), 'index.php?option=com_plugins&task=plugin.edit&extension_id=258&fgac_preview=0', 'exit: an odd token is left out');
+
+// ---- Theme presets: what was changed by hand after a preset was applied
+$lagoon = P::params('lagoon');
+$eq(P::differences('lagoon', $lagoon), [], 'differences: a freshly applied preset has none');
+$eq(P::differences('nope', $lagoon), null, 'differences: an unknown preset has no answer');
+$eq(P::differences('', []), null, 'differences: an empty name has no answer');
+$mod = $lagoon;
+$mod['brand_color'] = '#ff0000';
+$eq(P::differences('lagoon', $mod), ['brand_color'], 'differences: a changed value is reported');
+$mod = $lagoon;
+$mod['brand_color'] = strtoupper($lagoon['brand_color']);
+$eq(P::differences('lagoon', $mod), [], 'differences: the case of a color does not matter');
+$mod = $lagoon;
+unset($mod['admin_header_color']);
+$eq(P::differences('lagoon', $mod), ['admin_header_color'], 'differences: a missing value is a difference');
+$eq(\count((array) P::differences('lagoon', [])), \count(array_filter($lagoon, static fn ($v) => trim((string) $v) !== '')), 'differences: with nothing stored every non-empty value differs');
+$eq(P::differences('lagoon', $lagoon + ['custom' => 'x']), [], 'differences: other settings are not looked at');
+$empty = array_keys(array_filter($lagoon, static fn ($v) => trim((string) $v) === ''));
+$eq(\in_array('login_bg_color', $empty, true), true, 'differences: (the lagoon preset leaves login_bg_color empty)');
+$mod = $lagoon;
+$mod['login_bg_color'] = '#1C3D5C';
+$eq(P::differences('lagoon', $mod), [], 'differences: an empty preset color stored as the form default is not a change');
+$mod['login_bg_color'] = '#abcdef';
+$eq(P::differences('lagoon', $mod), ['login_bg_color'], 'differences: another value in its place is a change');
+$eq(P::differences('reset', array_merge(P::params('reset'), ['brand_color' => '#ff0000'])), ['brand_color'], 'differences: Default is changed by any color');
+$eq(P::differences('lagoon', ['brand_color' => ['x']] + $lagoon) !== null, true, 'differences: an odd value does not break it');
+foreach (array_keys(P::all()) as $name) {
+    $eq(P::differences($name, P::params($name)), [], "differences: preset $name matches itself");
+}
 
 echo $fail === 0 ? "OK: $n unit assertions passed\n" : "$fail of $n FAILED\n";
 exit($fail === 0 ? 0 : 1);

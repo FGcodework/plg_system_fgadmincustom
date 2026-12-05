@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026. GNU GPL v2 or later.</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.4.0</version>
+    <version>1.4.2</version>
     <description>PLG_SYSTEM_FGADMINCUSTOM_XML_DESCRIPTION</description>
     <namespace path="src">FG\Plugin\System\AdminCustom</namespace>
     <scriptfile>script.php</scriptfile>
@@ -31,7 +31,9 @@
             <fieldset name="basic">
                 <field name="support_note" type="note" description="PLG_SYSTEM_FGADMINCUSTOM_FIELD_SUPPORT_DESC" />
             </fieldset>
-            <fieldset name="preset" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_PRESET">
+            <fieldset name="preset" label="PLG_SYSTEM_FGADMINCUSTOM_FIELDSET_PRESET" addfieldprefix="FG\Plugin\System\AdminCustom\Field">
+                <field name="theme_preset_status" type="Presetstatus" label="PLG_SYSTEM_FGADMINCUSTOM_PRESET_STATUS_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_PRESET_STATUS_DESC" />
+                <field name="theme_preset_applied" type="hidden" default="" />
                 <field name="theme_preset" type="list" label="PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_LABEL" description="PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_DESC" default="">
                     <option value="">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_NONE</option>
                     <option value="reset">PLG_SYSTEM_FGADMINCUSTOM_THEME_PRESET_RESET</option>
